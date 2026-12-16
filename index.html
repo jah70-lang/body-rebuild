@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Body Rebuild</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16181d"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE clinical, calm, exact — a physio's intake sheet
+   IDEA the clinic body chart: mark where it hurts, then the rehab sheet it produces
+   PICTURE a rotatable, posable mannequin whose regions glow by pain level
+   COLOUR white ground, graphite ink, pain heat scale (amber→orange→red) as the only colour
+   TYPE Public Sans; LAYOUT body left, intake panel right; log, plan, numbers below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181d,#eceef1);--mute:light-dark(#5d636d,#9aa1ab);--line:light-dark(#e3e5e8,#2a2e34);--panel:light-dark(#f4f5f6,#1a1d21);--p1:#e9b949;--p2:#ec8a3b;--p3:#d64045;--ok:#3f8f6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .4em}h1{font-size:clamp(28px,4vw,40px)}h2{font-size:26px}h3{font-size:18px}
+p{max-width:68ch}.mute{color:var(--mute)}.small{font-size:13.5px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:900px){body.app>section.band{display:none}body.app>section.band.on{display:block}
+ nav.tabs{display:grid!important;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav.tabs a{display:grid;place-items:center;min-height:52px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}nav.tabs a.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--p3)}body.app{padding-bottom:76px}
+ body.app .stage{height:60vh}body.app .start,body.app #body .wrap>p.small,body.app #body .wrap>p.mute{display:none}body.app #body h1{font-size:24px}
+ body.app .tools{gap:6px;left:8px;right:8px;top:8px}body.app .tools button{min-height:40px;padding:0 11px;font-size:14px}}
+</style>
+<style>
+.mseg{display:flex;flex-wrap:wrap}.mseg button{flex:1 1 auto}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 14px}
+.mgrid .field{margin:10px 0}.how summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:4px}.how p{margin:4px 0 0}
+.mrule ul{margin:6px 0 0;padding-left:18px}.mrule li{margin:3px 0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:10px 0}
+.thumbs figure{margin:0}.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--panel);display:block}
+.thumbs figcaption{font-size:13px;margin-top:4px}.thumbs button{min-height:32px;padding:0 8px;font-size:13px}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp2 figure{margin:0}.cmp2 img,.fade img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#000;border-radius:10px;display:block}
+.fade{position:relative;max-width:420px}.fade img+img{position:absolute;inset:0}
+.mchart{width:100%;max-width:560px;height:auto;display:block;margin:6px 0 14px}
+#camModal{place-items:stretch}#camModal .cam{position:relative;background:#000;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.cam video,.cam #camGhost{width:100%;height:100%;object-fit:contain;grid-area:2/1}.cam #camGhost{opacity:.35;pointer-events:none}
+.cam .bar2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding:10px;color:#fff;background:#000}
+.cam .bar2 button{background:#222;color:#fff;border-color:#444}.cam #camSnap{width:72px;height:72px;border-radius:50%;background:#fff;color:#000;font-weight:700}
+#camCount{grid-area:2/1;place-self:center;font-size:96px;font-weight:700;color:#fff;text-shadow:0 2px 12px #000}
+</style>
+</head>
+<body>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+.stage{position:relative;height:clamp(440px,70vh,640px);background:var(--panel);border-radius:18px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.tools{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.tools button{background:var(--bg)}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px;font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:15px}
+.chips input{width:auto;min-height:0}
+.chips label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{margin:14px 0}.field>span{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.big{font-size:44px;font-weight:700;line-height:1}
+input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--p2)}
+.mover{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin:8px 0}
+.mover output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.save{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.log{list-style:none;padding:0;margin:0}.log li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.dot{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;color:#16181d}
+.log button{min-height:36px;padding:0 10px;font-size:14px}
+.trend{list-style:none;padding:0;margin:0}.trend li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 28px}
+.ph{border-radius:14px;padding:14px;border:1px solid var(--line)}.ph b{display:block}
+.flagbox{border-left:5px solid var(--p3);background:var(--panel);padding:14px 16px;border-radius:8px;margin:14px 0}
+table{width:100%;border-collapse:collapse;margin:8px 0 24px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute);font-weight:600}
+.sess{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}.sess{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<style>
+.rebuild td:last-child{white-space:nowrap}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:620px}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;max-width:620px}
+@media(max-width:520px){.nums,.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.verdict{font-weight:600;white-space:nowrap}.v-core{color:var(--ok)}.v-add{color:var(--p2)}.v-skip{color:var(--mute)}
+.dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:760px}
+.mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.mac .card{padding:14px}.mac .big{font-size:34px}
+@media(max-width:700px){.dgrid,.mac{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.src li{margin:4px 0;font-size:14px}
+.next{border-left:5px solid var(--p3);background:var(--panel);padding:14px 16px;border-radius:10px;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 4px}.seg button{border:0;border-radius:0;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.step{margin:26px 0 10px;display:flex;gap:12px;align-items:center}.step h3{margin:0}.step p{margin:2px 0 0}
+.num{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;flex:none}
+.exl{list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.ex{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.ex input{width:24px;height:24px;min-height:0;margin:2px 0 0;accent-color:var(--ok)}.ex:has(input:checked){opacity:.5}
+.exn{font-weight:600}.dose{font-size:17px;font-weight:700;margin:2px 0}.exf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.lvl{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:24px;line-height:1}.lvl small{font-size:11px;font-weight:600}
+.xpbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.xpbar i{display:block;height:100%;background:#e9b949}
+.chips2{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.check{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}.check button{font-weight:700}
+.check button[aria-pressed=true][data-z=green]{background:var(--ok);color:#fff;border-color:var(--ok)}.check button[aria-pressed=true][data-z=amber]{background:var(--p2);color:#16181d;border-color:var(--p2)}.check button[aria-pressed=true][data-z=red]{background:var(--p3);color:#fff;border-color:var(--p3)}
+.ex input:disabled{opacity:.35}
+.howbtn{min-height:34px;padding:0 12px;font-size:14px;font-weight:600}
+.donebtn{width:100%;margin-top:14px;min-height:52px;font-size:17px}
+.bossbox{border:2px solid var(--ink);border-radius:16px;padding:16px;margin-top:28px}.bossbox li{list-style:none;margin:6px 0}.bossbox ul{padding:0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:30}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.55);display:grid;place-items:end center}.modal[hidden]{display:none}
+.sheet{background:var(--bg);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px 28px}
+.sheetTop{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;background:var(--bg);padding:8px 0;z-index:1}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 14px}
+.panels figure{margin:0;background:var(--panel);border-radius:12px;padding:8px}.panels svg{width:100%;height:auto;display:block;max-height:220px}
+.panels figcaption{font-size:13.5px;margin-top:4px}
+:root{--far:light-dark(#a9b4ba,#5d6670);--prop:light-dark(#dce3e6,#2a3036);--wt:light-dark(#3a4852,#b9c1c9);--tape:#1e6bd6}
+.fig .n,.fig .fr{stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}.fig .n{stroke:var(--ink)}.fig .fr{stroke:var(--far)}.fig .ft{stroke-width:3.4}.fig .head{fill:var(--panel);stroke:var(--ink);stroke-width:3.4}.fig .hand.n{fill:var(--ink);stroke:none}.fig .hand.fr{fill:var(--far);stroke:none}.fig .gaze{stroke:var(--ink);stroke-width:2;stroke-linecap:round}.fig .floor{stroke:var(--line);stroke-width:2}.fig .prop{fill:var(--prop);stroke:var(--line);stroke-width:1.5}.fig .propl{stroke:var(--line);stroke-width:2.5}.fig .pole{stroke:var(--line);stroke-width:3.5;stroke-linecap:round}.fig .wt{fill:var(--wt);stroke:none}.fig .wti{fill:var(--panel)}.fig .band{stroke:var(--tape);stroke-width:2.2;stroke-dasharray:4 3}.fig .arr{stroke:var(--tape);stroke-width:2.6;stroke-linecap:round}.fig .arrh{fill:var(--tape)}.fig .lbl{font:600 11px system-ui,sans-serif;fill:var(--mute)}
+.start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0 0 20px;counter-reset:s}
+.start li{counter-increment:s}.start a{display:flex;gap:10px;align-items:center;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.start a::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;flex:none}
+@media(max-width:600px){.start{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:20px}
+.rc{border:1px solid var(--line);border-radius:14px;padding:16px}.rc h3{margin:0 0 4px}.rc ol,.rc ul{padding-left:20px;margin:6px 0}.rc li{margin:3px 0;font-size:15px}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--ok)}
+.tots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;max-width:760px;margin-top:14px}
+nav.tabs{display:none}
+@media(max-width:760px){nav.tabs{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav.tabs a{display:grid;place-items:center;min-height:48px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+ body{padding-bottom:72px}}
+.watch{display:inline-block;margin-top:2px;font-size:13.5px;font-weight:600;color:var(--p3);white-space:nowrap}
+</style>
+<section class="band" id="body"><div class="wrap">
+  <h1>Body pain chart</h1>
+  <ol class="start"><li><a href="#body">Log where it hurts</a></li><li><a href="#training">Clear today's quest</a></li><li><a href="#numbers">Eat to your plan</a></li></ol>
+  <p class="small"><a href="#guide">Read the guide first: GP checklist, pain rules, day-1 tests</a></p>
+  <p class="mute">Drag the body to turn it. Tap exactly where it hurts to drop a pin. Use the sliders to move that joint and mark the angle where pain starts.</p>
+  <div class="top">
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">Loading 3D body…</div>
+      <canvas id="cv" aria-label="3D body. Drag to rotate, tap a region to select it."></canvas>
+      <div class="tools">
+        <button data-view="0">Front</button><button data-view="90">Side</button><button data-view="180">Back</button>
+        <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+        <button id="resetPose">Reset pose</button>
+      </div>
+      <div class="legend"><span><i style="background:#2563eb;border-radius:50%"></i>Spot being marked</span><span><i style="background:#7c3aed;transform:rotate(45deg) scale(.8)"></i>Joint sound</span><span><i style="background:#cfd3d8"></i>No pain logged</span><span><i style="background:var(--p1)"></i>1–3</span><span><i style="background:var(--p2)"></i>4–6</span><span><i style="background:var(--p3)"></i>7–10 / red flag</span></div>
+    </div>
+    <div class="field" style="grid-column:1/-1;margin:-8px 0 0"><span>Or pick an area from a list</span><select id="pickList"><option value="">Choose an area…</option></select></div>
+    <div class="card" id="panel">
+      <div id="selHead"><h2>Tap a body area</h2><p class="mute">Front and back of the same part are different areas: tap the back of the thigh for hamstrings, the front for quads.</p></div>
+      <form id="form" hidden>
+        <div id="movers"></div>
+        <div class="field"><span>Pain right now: <b id="ivOut">0</b>/10</span><input type="range" id="iv" min="0" max="10" value="3"></div>
+        <div class="field"><span>Feels like</span><div class="chips" id="types"></div></div>
+        <div class="field"><span>Joint sound</span><div class="chips" id="sound"></div>
+          <div class="chips" style="margin-top:8px"><label><input type="checkbox" id="soundPain">Hurts when it pops</label></div></div>
+        <div class="field"><span>Hurts when</span><div class="chips" id="when"></div></div>
+        <div class="field"><span>How long</span><select id="dur"><option value="lt2w">Less than 2 weeks</option><option value="2to6w">2–6 weeks</option><option value="6to12w">6–12 weeks</option><option value="gt3m">More than 3 months</option></select></div>
+        <div class="field"><span>Warning signs (tick any)</span><div class="chips" id="flags"></div></div>
+        <div class="field"><span>Note</span><textarea id="note" rows="2" placeholder="e.g. worse after long shifts sitting"></textarea></div>
+        <div class="save"><button class="pri" type="submit" id="submitBtn">Save to log</button><button type="button" id="cancelEd" hidden>Cancel edit</button><span class="small mute" id="saved"></span></div>
+      </form>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="training"><div class="wrap">
+  <div id="hero"></div>
+  <div id="plan"><p class="mute">Loading your quest…</p></div>
+  <div id="boss"></div>
+  <details style="margin-top:26px"><summary><b>How it works</b></summary>
+    <p><b>4 phases.</b> 1 Unlock (calm pain, restore movement, about 20 min a day) → 2 Rebuild (3 full-body sessions with light weights) → 3 Build (4 gym sessions) → 4 Forge (heavy strength, power, a fight sport). Each phase ends with a boss: a list of tests you must genuinely pass, and a minimum time. <span class="tag">Pragmatic</span></p>
+    <p><b>Your pain log still decides.</b> In Phase 1 every exercise is gentle, so flagged areas get a "pain-free range only" note. From Phase 2, exercises that load a flagged area are left out, and sore areas get a lighter load plus their own rehab step.</p>
+    <p><b>Daily check.</b> Green: train as planned. Amber: do it, one set less of each exercise. Red: the day becomes a recovery quest, which earns bonus XP. Resting on a bad day is the right move, and the game pays you for it.</p>
+    <h3>Pain rules during training</h3>
+    <p>Pain up to 3/10 during an exercise is acceptable if it settles to your usual level by next morning and isn't climbing week to week. If any of those fail, drop back for that area. <span class="tag">Likely</span></p>
+  </details>
+</div></section>
+<div id="howto" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howT"><div class="sheet"><div class="sheetTop"><b id="howT">How to</b><button type="button" id="howClose">Close</button></div><div id="howBody"></div></div></div>
+
+<section class="band" id="measure"><div class="wrap" id="measureApp">
+  <h2>Measure</h2>
+  <p class="mute">Your body numbers and progress photos, kept only on this phone. The scale lies week to week; waist, photos and strength tell the truth.</p>
+  <div class="seg mseg"><button type="button" data-t="new">New check-in</button><button type="button" data-t="progress">Progress</button><button type="button" data-t="photos">Photos</button><button type="button" data-t="privacy">Privacy</button></div>
+  <div id="mPanel" style="margin-top:14px"></div>
+</div></section>
+<div id="camModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="camT"><div class="cam">
+  <div class="bar2"><b id="camT">Photo</b><label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="camGhostOn" checked style="width:auto;min-height:0"> Show last photo</label><button type="button" id="camClose">Close</button></div>
+  <video id="camV" playsinline muted></video><img id="camGhost" alt="" hidden><div id="camCount" hidden></div>
+  <div class="bar2"><button type="button" id="camFlip">Flip</button><button type="button" id="camSnap" aria-label="Take photo">●</button><button type="button" id="camTimer">10 s timer</button></div>
+</div></div>
+
+<section class="band" id="numbers" style="background:var(--panel)"><div class="wrap two">
+  <div>
+    <h2>Rebuilding, tissue by tissue</h2>
+    <p class="mute">Each tissue adapts at its own speed. Patience matters most where change is slowest.</p>
+    <table class="stack rebuild"><thead><tr><th>Tissue</th><th>What makes it adapt</th><th>Realistic time</th><th>Confidence</th></tr></thead><tbody>
+      <tr><td>Cells</td><td>Not trained directly. Sleep 7–9 h, enough protein, no smoking.</td><td>Ongoing</td><td><span class="tag">Pragmatic</span></td></tr>
+      <tr><td>Muscle</td><td>Hard sets near failure, added load over time</td><td>Strength 2–4 wk, size 6–12 wk</td><td><span class="tag">Likely</span></td></tr>
+      <tr><td>Tendon</td><td>Slow, heavy loading and isometric holds</td><td>3–6+ months</td><td><span class="tag">Likely</span></td></tr>
+      <tr><td>Bone</td><td>Impact and heavy loading, built up gradually</td><td>Measurable in 6–12 months</td><td><span class="tag">Likely</span></td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h2>Body numbers</h2>
+    <p class="mute">Enter what you have. Waist is measured at the belly button, relaxed, after breathing out.</p>
+    <div class="nums">
+      <label class="field"><span>Height (cm)</span><input id="mh" type="number" inputmode="decimal" min="100" max="230"></label>
+      <label class="field"><span>Weight (kg)</span><input id="mw" type="number" inputmode="decimal" min="30" max="250"></label>
+      <label class="field"><span>Waist (cm)</span><input id="mwa" type="number" inputmode="decimal" min="40" max="200"></label>
+    </div>
+    <div class="res" id="res"></div>
+  </div>
+</div></section>
+
+<section class="band" id="diet" style="background:var(--panel)"><div class="wrap">
+  <h2>Diet plan</h2>
+  <p class="mute">Uses the height and weight from Body numbers. Add age, sex, how active your days are, and your goal.</p>
+  <div class="dgrid">
+    <label class="field"><span>Age</span><input id="dAge" type="number" inputmode="numeric" min="16" max="90"></label>
+    <label class="field"><span>Sex</span><select id="dSex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select></label>
+    <label class="field"><span>Day-to-day activity</span><select id="dAct"><option value="sit">Mostly sitting</option><option value="light" selected>Lightly active</option><option value="mod">Moderately active</option><option value="high">Very active</option></select></label>
+    <label class="field"><span>Goal</span><select id="dGoal"><option value="lose">Lose fat, keep muscle</option><option value="keep">Stay the same, get stronger</option><option value="gain">Build muscle</option></select></label>
+  </div>
+  <div id="dietOut"></div>
+  <h3>Protein foods: rough amounts per serve</h3>
+  <p class="small mute">Approximate values; labels vary by brand. <span class="tag">Likely</span></p>
+  <table class="stack"><thead><tr><th>Food</th><th>Serve</th><th>Protein</th></tr></thead><tbody>
+    <tr><td>Eggs</td><td>2 large</td><td>~12 g</td></tr><tr><td>Chicken breast, cooked</td><td>100 g</td><td>~31 g</td></tr><tr><td>Lean beef, lamb or goat, cooked</td><td>100 g</td><td>~27 g</td></tr><tr><td>Fish fillet, cooked</td><td>100 g</td><td>~22 g</td></tr><tr><td>Tinned tuna</td><td>95 g tin</td><td>~20 g</td></tr><tr><td>Greek yoghurt</td><td>200 g</td><td>~18 g</td></tr><tr><td>Paneer</td><td>100 g</td><td>~18 g</td></tr><tr><td>Dal / lentils, cooked</td><td>1 cup</td><td>~18 g</td></tr><tr><td>Chickpeas, cooked</td><td>1 cup</td><td>~14 g</td></tr><tr><td>Firm tofu</td><td>100 g</td><td>~12 g</td></tr><tr><td>Milk</td><td>250 ml</td><td>~8 g</td></tr><tr><td>Whey protein</td><td>1 scoop (30 g)</td><td>~24 g</td></tr>
+  </tbody></table>
+  <h3>Rules that matter more than the menu</h3>
+  <ul>
+    <li>Hit your protein number every day, spread over 3–4 meals. <span class="tag">Likely</span></li>
+    <li>Lose fat slowly: about 0.5–1% of body weight a week keeps muscle and protects hair (see below). <span class="tag">Likely</span></li>
+    <li>Half of each plate vegetables or fruit; most carbs from rice, oats, potatoes, bread, fruit. <span class="tag">Pragmatic</span></li>
+    <li>On long work days, pack food: a protein snack (yoghurt, eggs, tuna, milk) stops the fast-food default. <span class="tag">Pragmatic</span></li>
+    <li>Creatine monohydrate, 3–5 g a day, is the one supplement with strong evidence for strength training and a strong safety record in healthy people. Optional. <span class="tag">Likely</span></li>
+  </ul>
+</div></section>
+
+<section class="band" id="recipes"><div class="wrap">
+  <h2>Recipes and day builder</h2>
+  <p class="mute">Pick one recipe per meal. The bar compares your day with the targets from the Diet plan. Values per serve are estimated from typical label values and can be about 15% out. <span class="tag">Likely</span></p>
+  <div class="dgrid" id="picker"></div>
+  <div id="dayTot"></div>
+  <div class="rgrid" id="rlist"></div>
+</div></section>
+
+<section class="band" id="logs" style="background:var(--panel)"><div class="wrap two">
+  <div><h2>Pain log</h2><p class="small mute" id="store">Saving: checking…</p><ul class="log" id="log"></ul></div>
+  <div><h2>Trend by area</h2><p class="small mute">First entry → latest. Falling numbers mean the plan is working.</p><ul class="trend" id="trend"></ul>
+    <details style="margin-top:18px"><summary>Backup and restore</summary>
+      <p class="small mute">Copy your log as text, or paste a backup to restore it.</p>
+      <div class="save"><button type="button" id="fileBk" class="pri">Save backup file</button><label class="howbtn" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer">Load backup file<input type="file" id="fileIn" accept=".json,application/json" hidden></label></div>
+      <div class="save" style="margin-top:8px"><button type="button" id="copyBk">Copy backup</button><button type="button" id="restoreBk">Restore from box</button></div>
+      <textarea id="bk" rows="3" style="margin-top:8px"></textarea></details>
+  </div>
+</div></section>
+
+<section class="band" id="guide"><div class="wrap fig">
+  <h2>Guide from your Rebuild Quest plan</h2>
+  <p class="small mute">Written in September, when you were 68 kg with a 45° leg raise. Numbers tied to that time are kept as they were; your current diet numbers live in the Food section.</p>
+  <details class="gd" open><summary><b>Step 0: see a GP — what to tell them and which tests to ask for</b></summary>
+<div class="alert"><h4>Go to emergency or see a doctor the same day if any of these are present</h4>
+<ul class="tight">
+<li>Numbness around the groin, inner thighs or buttocks ("saddle" area), or new trouble controlling bladder or bowels</li>
+<li>Leg weakness that's getting worse, or foot drop (toes catching the ground)</li>
+<li>Back pain with fever, unexplained weight loss, or a history of cancer</li>
+<li>A joint that is hot, red and swollen</li>
+<li>Severe pain at night that no position eases</li>
+<li>Pain that started after a fall, crash or other big impact</li>
+</ul></div>
+<p><b>What to tell the GP:</b> "I have pain in many joints, neck, shoulders and low back, lots of stiffness, and I can only lift a straight leg to about 45° before pain behind the knee."</p>
+<p><b>Mention it if these fit</b>, because together they point toward an inflammatory cause <span class="tag">Likely</span>: morning stiffness lasting more than 30 minutes, back pain that improves with movement and worsens with rest, pain that wakes you in the second half of the night, pain that started gradually, heel pain, or eye inflammation.</p>
+<p><b>Ask about:</b></p>
+<ul class="tight">
+<li>Blood tests: full blood count, CRP and ESR (inflammation markers), vitamin D, thyroid (TSH), iron studies</li>
+<li>Whether HLA-B27 testing or imaging is worth doing for the back stiffness</li>
+<li>A physiotherapy referral. In Australia, ask whether a Medicare chronic condition care plan applies, which can subsidise some physio sessions <span class="tag">Likely</span></li>
+</ul>
+<p>You can start the Day-1 tests and Phase 1 while waiting for results, as long as no red flags are present. Phase 1 is gentle enough for that. <span class="tag">Pragmatic</span></p>
+</details><details class="gd"><summary><b>The pain traffic-light rules</b></summary>
+<p>Rate pain 0–10 during each exercise and again the next morning. This traffic-light approach is how most rehab programs decide whether to push or back off. <span class="tag">Likely</span></p>
+<div class="lights">
+<div class="light g"><b>Green: 0–3/10</b> during exercise, and stiffness back to normal by next morning. Continue. Progress when the plan says.</div>
+<div class="light a"><b>Amber: 4–5/10</b>, or next-morning pain or stiffness worse than usual. Don't progress. Cut range of motion or load by 30–50% and repeat that level.</div>
+<div class="light r"><b>Red: 6+/10</b>, sharp or stabbing pain, pain shooting down an arm or leg, tingling or numbness, or joint swelling. Stop that exercise. If it hasn't settled in 3 days, see a physio or GP.</div>
+</div>
+<p>Mild muscle soreness 1–2 days after a new exercise is normal and different from joint pain. Soreness feels dull and spread across the muscle. Joint or nerve pain feels sharp, pinpoint, burning or electric.</p>
+</details><details class="gd"><summary><b>Day-1 tests (repeat every 4 weeks)</b></summary>
+<p>These give a baseline so progress is measured, not guessed. Do them at the same time of day each time. Mornings are stiffer, so pick one time and stick to it.</p>
+<article class="ex" id="ex-slr"><h4>Test 1: straight-leg raise and nerve check</h4><p class="dose">Each leg · takes 2 minutes</p><div class="panels n2"><figure><svg viewBox="23 66 167 102" role="img" aria-label="1. Raise straight leg until it pulls"><line x1="4" y1="158" x2="216" y2="158" class="floor"/><line x1="105.0" y1="150.0" x2="141.0" y2="150.0" class="fr"/><line x1="141.0" y1="150.0" x2="175.0" y2="150.0" class="fr"/><line x1="175.0" y1="150.0" x2="175.0" y2="140.0" class="fr ft"/><line x1="57.0" y1="150.0" x2="82.0" y2="150.9" class="fr"/><line x1="82.0" y1="150.9" x2="105.0" y2="150.9" class="fr"/><circle cx="105.0" cy="150.9" r="2.2" class="hand fr"/><line x1="105.0" y1="150.0" x2="57.0" y2="150.0" class="n tor"/><line x1="57.0" y1="150.0" x2="49.0" y2="150.0" class="n"/><line x1="105.0" y1="150.0" x2="130.5" y2="124.5" class="n"/><line x1="130.5" y1="124.5" x2="154.5" y2="100.5" class="n"/><line x1="154.5" y1="100.5" x2="150.3" y2="91.4" class="n ft"/><line x1="57.0" y1="150.0" x2="82.0" y2="150.9" class="n"/><line x1="82.0" y1="150.9" x2="105.0" y2="150.9" class="n"/><circle cx="105.0" cy="150.9" r="2.2" class="hand n"/><circle cx="41.0" cy="150.0" r="8" class="head"/><path d="M150.0,140.0 Q150.0,118.0 137.0,108.0" class="arr" fill="none" marker-end="url(#ah)"/><text x="120" y="145" class="lbl" text-anchor="start">45°</text></svg><figcaption>1. Raise straight leg until it pulls</figcaption></figure><figure><svg viewBox="23 66 167 102" role="img" aria-label="2. Hold. Pull toes back + tuck chin"><line x1="4" y1="158" x2="216" y2="158" class="floor"/><line x1="105.0" y1="150.0" x2="141.0" y2="150.0" class="fr"/><line x1="141.0" y1="150.0" x2="175.0" y2="150.0" class="fr"/><line x1="175.0" y1="150.0" x2="175.0" y2="140.0" class="fr ft"/><line x1="57.0" y1="150.0" x2="82.0" y2="150.9" class="fr"/><line x1="82.0" y1="150.9" x2="105.0" y2="150.9" class="fr"/><circle cx="105.0" cy="150.9" r="2.2" class="hand fr"/><line x1="105.0" y1="150.0" x2="57.0" y2="150.0" class="n tor"/><line x1="57.0" y1="150.0" x2="49.3" y2="147.9" class="n"/><line x1="105.0" y1="150.0" x2="130.5" y2="124.5" class="n"/><line x1="130.5" y1="124.5" x2="154.5" y2="100.5" class="n"/><line x1="154.5" y1="100.5" x2="144.8" y2="97.9" class="n ft"/><line x1="57.0" y1="150.0" x2="82.0" y2="150.9" class="n"/><line x1="82.0" y1="150.9" x2="105.0" y2="150.9" class="n"/><circle cx="105.0" cy="150.9" r="2.2" class="hand n"/><circle cx="41.5" cy="145.9" r="8" class="head"/><line x1="40.0" y1="143.3" x2="36.0" y2="136.3" class="gaze"/><path d="M162.0,88.0 Q158.0,76.0 150.0,76.0" class="arr" fill="none" marker-end="url(#ah)"/></svg><figcaption>2. Hold. Pull toes back + tuck chin</figcaption></figure></div><ol class="steps"><li>Lie on your back with both legs straight.</li><li>Keep the knee locked and raise one leg slowly (or have someone lift it) until you feel the first real pull behind the knee or thigh. Stop there.</li><li>Measure the angle: rest a phone along the shin and read it in a level app (iPhone: Measure app, then Level).</li><li>Hold the leg at that point. Pull your toes toward your shin. Notice whether the pull changes.</li><li>Keep toes pulled back and tuck your chin to your chest. Notice again.</li></ol><p class="meta"><b>Common mistake:</b> Letting the knee bend or the other leg lift off the floor. Both make the number meaningless.</p><p class="meta note"><b>Result A: nerve-type.</b> Pulling the toes back or tucking the chin clearly increases the pull behind the knee, or causes tingling or burning into the calf. Use the <a href="#ex-slider">nerve slider</a> and skip static hamstring stretching for now. <b>Result B: muscle-type.</b> No real change. Use <a href="#ex-ake">active knee extension</a>. <b>Unsure?</b> Use the slider for 2 weeks and retest. <span class="tag">Likely</span> These are standard clinical checks, but this self-test is a guide, not a diagnosis.</p></article>
+<div class="tw"><table class=""><thead><tr><th>Test</th><th>How</th><th>Record</th></tr></thead><tbody><tr><td>2. Toe reach</td><td>Stand, knees straight, reach toward the floor slowly. No bouncing.</td><td>Fingertip-to-floor distance in cm (0 = touch)</td></tr><tr><td>3. Sit-to-stand</td><td>Arms crossed, stand up from a normal chair and sit back down.</td><td>Reps in 30 s, and pain 0–10</td></tr><tr><td>4. Bird dog hold</td><td>See the <a href="#ex-birddog">bird dog</a>. Hold without wobbling.</td><td>Seconds each side</td></tr><tr><td>5. Pain map</td><td>Rate the past week's average pain.</td><td>Neck, shoulders, low back, hips, knees, other (0–10 each)</td></tr><tr><td>6. Body</td><td>Morning weight after the toilet, before food. Waist tape at the belly button.</td><td>kg and cm</td></tr></tbody></table></div></details><details class="gd"><summary><b>The uncomfortable parts (read once)</b></summary>
+
+<ul class="truth">
+<li><b>Baki's body cannot be built. <span class="tag">Certain</span></b>It's drawn, not grown. No human, natural or on drugs, has that muscle shape or density. The realistic target is a strong, athletic, lean body that moves without pain.</li>
+<li><b>Realistic natural ceiling at 170 cm: roughly 74–80 kg at visible-abs leanness, after 4–6 years of consistent training. <span class="tag">Likely</span></b>That's 6–12 kg more than now, mostly muscle. On a 5'7" frame that looks seriously built. Most of the visible change happens in years 1–2.</li>
+<li><b>Pain in every joint at 29 is not just "being unfit". <span class="tag">Likely</span></b>Inactivity and poor diet explain a lot of it, but a young man (you) with back stiffness plus pain in many joints needs a doctor to rule out things like inflammatory arthritis, vitamin D deficiency or thyroid problems first. Training hard on top of an undiagnosed inflammatory condition can waste months.</li>
+<li><b>The 45° leg raise with pain behind the knee may be a sensitive nerve, not a tight hamstring. <span class="tag">Likely</span></b>Hard static stretching can irritate a nerve and make it worse. The Day-1 test decides which drill to use.</li>
+<li><b>Stretching alone won't fix the stiffness. <span class="tag">Likely</span></b>Research comparing strength training through full range of motion with stretching found similar flexibility gains. So the plan uses loaded movements (RDLs, deep squats, split squats) to build flexibility and muscle at the same time.</li>
+<li><b>Pops and cracks without pain are mostly harmless. <span class="tag">Likely</span></b>They're usually gas bubbles in joint fluid or tendons sliding over bone. Popping with pain, swelling, locking or the joint giving way is different: get that checked.</li>
+<li><b>The biggest risk is doing too much in week 1. <span class="tag">Pragmatic</span></b>Phase 1 will feel too easy. That's deliberate. Flaring up and quitting is the most common way plans like this fail.</li>
+<li><b>No plan is "sure-fire". <span class="tag">Pragmatic</span></b>A decent plan followed for 2 years beats a perfect plan followed for 3 weeks. Consistency is the method.</li>
+<li><b>This is not a substitute for being examined. <span class="tag">Certain</span></b>I can't assess you in person. If anything here causes red-light pain (see Pain rules), a physiotherapist should look at it.</li>
+</ul></details><details class="gd"><summary><b>Sleep and daily habits</b></summary>
+<p><b>Sleep 7–9 hours.</b> Short sleep makes pain feel worse and slows muscle gain. <span class="tag">Likely</span> Keep a fixed wake-up time every day, a dark and cool room, and no screens for 30 minutes before bed.</p>
+<p><b>Break up sitting.</b> Every 30–45 minutes of sitting or driving, get up for 1–2 minutes: 5 chin tucks, a few shoulder rolls, a short walk. <span class="tag">Pragmatic</span></p>
+<p><b>Bad posture isn't the enemy; staying still is.</b> There's no single perfect posture. Changing position often matters more than holding a "correct" one. <span class="tag">Likely</span></p>
+</details><details class="gd"><summary><b>Realistic timeline</b></summary>
+<div class="tw"><table class=""><thead><tr><th>When</th><th>What to expect</th><th>Confidence</th></tr></thead><tbody><tr><td>Weeks 1–2</td><td>Some new stiffness or soreness from moving again. Overall pain shouldn't be climbing.</td><td><span class="tag">Likely</span></td></tr><tr><td>Weeks 4–8</td><td>Daily pain and stiffness noticeably lower if you're consistent. Leg raise improving.</td><td><span class="tag">Guessing</span> depends on the cause of the pain</td></tr><tr><td>Months 3–4</td><td>Moving much better, starting real strength work.</td><td><span class="tag">Likely</span></td></tr><tr><td>Month 6</td><td>Visible change in shoulders, back and arms. Most lifts well above starting weights; beginner strength gains come fast.</td><td><span class="tag">Likely</span></td></tr><tr><td>Year 1</td><td>About 4–7 kg heavier, mostly muscle if food is controlled.</td><td><span class="tag">Guessing</span></td></tr><tr><td>Years 2–3</td><td>Squat about 1.5 × bodyweight, deadlift about 2 ×, bench about 1 ×, 10–15 pull-ups.</td><td><span class="tag">Pragmatic</span> achievable for most consistent trainees</td></tr><tr><td>Years 4–6</td><td>Near natural ceiling: roughly 74–80 kg lean at 170 cm.</td><td><span class="tag">Likely</span></td></tr><tr><td>Ever</td><td>Baki Hanma's body.</td><td><span class="tag">Certain</span> not possible</td></tr></tbody></table></div></details><details class="gd"><summary><b>When things go wrong</b></summary>
+<div class="box"><h4>Flare-up (pain jumps up)</h4><ol class="steps">
+<li>For 2–3 days: keep walking, just shorter. Keep doing the Daily base gently. Stop loading the flared area.</li>
+<li>Use heat or ice, whichever feels better. Neither fixes anything; both can ease symptoms. <span class="tag">Likely</span></li>
+<li>When back to green, restart at the previous week's level, not where you left off.</li>
+<li>Not settling within 1–2 weeks, or any red flag appears: see a physio or GP.</li>
+</ol></div>
+<div class="tw"><table class=""><thead><tr><th>Missed training</th><th>What to do</th></tr></thead><tbody><tr><td>Under 1 week</td><td>Carry on where you were.</td></tr><tr><td>1–3 weeks</td><td>Drop weights about 20% and build back over 2 weeks.</td></tr><tr><td>Over 1 month</td><td>Repeat the final 2 weeks of the previous phase.</td></tr><tr><td>Stalled 3 weeks on a lift</td><td>Check sleep and food first. Then deload for a week and restart slightly lighter.</td></tr></tbody></table></div>
+</details>
+</div></section>
+<style>.gd{border-top:1px solid var(--line);padding:12px 0}.gd summary{cursor:pointer;min-height:36px}.gd .alert{border-left:5px solid var(--p3);background:var(--panel);padding:10px 14px;border-radius:8px}.gd .box{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}.gd h4{margin:8px 0 4px}.gd .tw{overflow-x:auto}.gd .truth li{margin:8px 0}.gd .truth li b{display:block}
+.gd .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.gd figure{margin:0;background:var(--panel);border-radius:10px;padding:6px}.gd svg{width:100%;height:auto;max-height:200px}.gd figcaption{font-size:13px}
+.ach{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}.ach li{padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}.ach li.got{border-color:#e9b949;background:color-mix(in srgb,#e9b949 18%,transparent)}
+.ci{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}</style>
+<section class="band" id="hair"><div class="wrap two">
+  <div>
+    <h2>Hair: what diet can and can't do</h2>
+    <div class="flagbox" style="border-color:var(--p2)"><b>Uncomfortable truth:</b> if your hair is thinning at the temples or crown, that is usually male-pattern hair loss. It is driven by genes and hormones, and no diet reverses it. The treatments with the best evidence are finasteride tablets and minoxidil, which a GP can discuss with you. <span class="tag">Certain</span></div>
+    <p>Diet matters in two cases: <b>deficiency</b> and <b>crash dieting</b>.</p>
+    <ul>
+      <li><b>Iron, vitamin D, zinc:</b> low levels are linked to hair loss, and fixing a real deficiency can help. Ask a GP for a blood test (ferritin, vitamin D, zinc) before taking supplements. <span class="tag">Likely</span></li>
+      <li><b>Crash diets:</b> losing weight fast can trigger heavy shedding 2–4 months later. It usually grows back, but it is avoidable. Your diet plan above keeps the loss rate slow for this reason. <span class="tag">Likely</span></li>
+      <li><b>Too much</b> vitamin A or selenium can itself cause hair loss. More is not better. <span class="tag">Likely</span></li>
+    </ul>
+  </div>
+  <div>
+    <h3>Hair-friendly eating (covers the deficiency side)</h3>
+    <ul>
+      <li>Enough protein every day: already set by your plan.</li>
+      <li>Iron: red meat, eggs, dal, chickpeas, spinach. Eat with vitamin C (citrus, tomato, capsicum) to absorb more from plant sources.</li>
+      <li>Zinc: meat, seafood, pumpkin seeds, cashews, chickpeas.</li>
+      <li>Vitamin D: mainly sunlight on skin; oily fish and eggs add a little.</li>
+      <li>Omega-3 and general health: oily fish twice a week.</li>
+    </ul>
+    <h3>Skip</h3>
+    <ul>
+      <li><b>Biotin "hair" supplements.</b> Not supported for common hair loss unless you're deficient. High doses can also throw off blood tests, including a heart-attack test, and one death has been linked to a falsely low result. <span class="tag">Certain</span></li>
+      <li>"Hair growth" gummies and oils that don't name finasteride or minoxidil.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="flagbox"><b>Get checked before training a painful area if you have:</b> numbness, tingling or weakness; pain that wakes you at night; swelling, heat or redness; pain after a fall or injury; or pain of 8/10 or more. <b>Call 000 now</b> for chest pain with breathlessness, sweating or pain into the arm or jaw, or for loss of bladder or bowel control, or numbness around the groin. For non-urgent advice, healthdirect is on 1800 022 222.</div>
+  <p class="small mute">This tool organises your own reports and gives general exercise guidance. It does not diagnose. A physiotherapist can test what this chart cannot.</p>
+</div></section>
+
+<section class="band" id="methods"><div class="wrap">
+  <h2>Why this plan: ancient, traditional and modern training compared</h2>
+  <p class="mute">Every method was judged on the same question: is there good evidence it builds strength, protects tissue or helps pain, for someone your age? The winners are now in your plan above.</p>
+  <table class="stack"><thead><tr><th>Method</th><th>Origin</th><th>What the evidence says</th><th>Verdict</th></tr></thead><tbody>
+    <tr><td>Progressive overload: lift, then add a little each week</td><td>Ancient Greek legend of Milo carrying a growing calf; modern resistance training</td><td>Training each muscle at least twice a week beats once a week for growth. Around 10–20 hard sets per muscle per week is the usual target for size. Australia's guidelines ask for strength work on at least 2 days a week. <span class="tag">Certain</span></td><td class="verdict v-core">Core of the plan</td></tr>
+    <tr><td>Isometric holds (wall sit, plank, static pushes)</td><td>Old strongman training; held yoga postures</td><td>A 270-trial analysis found isometric training lowered resting blood pressure the most of any exercise type, with the wall squat ranked top for systolic pressure. Also used to calm tendon pain. <span class="tag">Likely</span></td><td class="verdict v-core">Kept: rehab + every session</td></tr>
+    <tr><td>Nordic hamstring curl</td><td>Modern sports medicine</td><td>Injury-prevention programmes that include it cut hamstring injuries by up to about half in athletes. <span class="tag">Likely</span></td><td class="verdict v-core">Added to Session B</td></tr>
+    <tr><td>Walking and steady cardio</td><td>Universal</td><td>Australian guidelines: 150–300 min of moderate activity a week, and break up long sitting. <span class="tag">Certain</span></td><td class="verdict v-core">Daily walk</td></tr>
+    <tr><td>Yoga</td><td>Ancient India</td><td>Cochrane review: small improvements in back pain and function versus no exercise, not clearly better than other exercise, and some people's back pain got worse. <span class="tag">Likely</span></td><td class="verdict v-add">Optional for back mobility</td></tr>
+    <tr><td>Indian clubs / jori / Persian meel, gada (mace)</td><td>Persian zurkhaneh and Indian akhara wrestling</td><td>Rich history, no controlled trials. Light clubs are a reasonable shoulder and grip warm-up; the heavy traditional versions need coaching. <span class="tag">Pragmatic</span></td><td class="verdict v-add">Optional warm-up, light only</td></tr>
+    <tr><td>Dand and baithak (wrestler's push-ups and squats)</td><td>Indian kushti</td><td>High-rep bodyweight work. Builds endurance, but no evidence it beats loaded push-ups and squats, and hundreds of reps load the knees and wrists. <span class="tag">Guessing</span></td><td class="verdict v-add">Conditioning finisher only</td></tr>
+    <tr><td>Tai chi</td><td>Ancient China</td><td>Good evidence for balance and fewer falls, but almost all of it is in older adults. <span class="tag">Likely</span></td><td class="verdict v-skip">Skip for now</td></tr>
+  </tbody></table>
+  <p><b>Selected output:</b> 3 full-body sessions a week built on progressive overload, isometric holds in every session, the Nordic curl for hamstring protection, a daily walk, and optional light club swings or yoga-style mobility as the warm-up. <span class="tag">Pragmatic</span></p>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <details><summary><b>Sources</b></summary><ul class="src">
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/">Morton et al. 2018, protein and resistance training (BJSM)</a></li>
+    <li><a href="https://bjsm.bmj.com/content/bjsports/57/20/1317.full.pdf">Edwards et al. 2023, exercise types and blood pressure (BJSM)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/27102172/">Schoenfeld et al. 2016, training frequency and muscle growth</a></li>
+    <li><a href="https://health.gov.au/topics/physical-activity-and-exercise/physical-activity-and-exercise-guidelines-for-all-australians/for-adults-18-to-64-years">Australian physical activity guidelines, adults 18–64</a></li>
+    <li><a href="https://bjsm.bmj.com/content/early/2019/02/26/bjsports-2018-100045.long">Van Dyk et al. 2019, Nordic hamstring exercise (BJSM)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/36398843/">Cochrane 2022, yoga for chronic low back pain</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10509476">Chen et al. 2023, tai chi, falls and balance</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Indian_club">Indian clubs / meel history</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/28615996/">ISSN 2017, creatine safety and efficacy</a></li>
+    <li><a href="https://pure.psu.edu/en/publications/comparison-of-predictive-equations-for-resting-metabolic-rate-in-/">Frankenfield et al., calorie equations review (Mifflin-St Jeor)</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5470183/">ISSN position stand, diets and body composition</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979">Almohanna et al., vitamins, minerals and hair loss</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/24848508/">Androgenetic alopecia evidence-based treatment update</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/946869/">Alopecia in crash dieters (JAMA)</a></li>
+    <li><a href="https://www.fda.gov/medical-devices/in-vitro-diagnostics/biotin-interference-troponin-lab-tests-assays-subject-biotin-interference">FDA, biotin interference with lab tests</a></li>
+  </ul></details>
+</div></section>
+
+<nav class="tabs" aria-label="Sections"><a href="#body">Body</a><a href="#training">Train</a><a href="#measure">Measure</a><a href="#numbers">Food</a><a href="#logs">Log</a><a href="#guide">More</a></nav>
+<script id="recipeData" type="application/json">[{"slot": "breakfast", "name": "Veggie egg scramble on toast", "serves": 1, "mins": 15, "ing": ["3 eggs", "2 handfuls spinach", "1 small tomato, chopped", "¼ onion, chopped", "1 tsp oil", "2 slices wholemeal bread"], "steps": ["Heat oil in a pan on medium. Soften onion 2 min.", "Add tomato and spinach, stir until spinach wilts.", "Beat eggs with salt, pepper and a pinch of turmeric or chilli; pour in.", "Stir gently until just set. Serve on toast."], "kcal": 480, "p": 29, "f": 22, "c": 39}, {"slot": "breakfast", "name": "Protein overnight oats", "serves": 1, "mins": 5, "ing": ["½ cup rolled oats", "150 g plain Greek yoghurt (low fat)", "150 ml skim milk", "1 cup frozen berries"], "steps": ["Mix oats, yoghurt and milk in a jar or container.", "Top with frozen berries; they thaw overnight.", "Refrigerate overnight. Eat cold. Keeps 2 days, so make two at once."], "kcal": 400, "p": 26, "f": 5, "c": 55}, {"slot": "breakfast", "name": "Banana peanut porridge", "serves": 1, "mins": 8, "ing": ["½ cup rolled oats", "250 ml skim milk", "1 banana, sliced", "1 tbsp peanut butter"], "steps": ["Simmer oats and milk 4–5 min, stirring, until thick (or microwave 2–3 min).", "Stir in half the banana.", "Top with the rest of the banana and peanut butter."], "kcal": 470, "p": 20, "f": 12, "c": 72}, {"slot": "lunch", "name": "Chicken rice bowl (meal prep)", "serves": 4, "mins": 30, "ing": ["600 g chicken breast for 4 (150 g each)", "800 g cooked rice for 4 (about 1⅓ cups dry)", "600 g frozen mixed vegetables for 4", "4 tsp oil for 4"], "steps": ["Cook rice. Cut chicken into strips; season with salt, garlic, paprika or curry powder.", "Pan-fry chicken in oil on high 6–8 min until cooked through (no pink inside).", "Cook frozen veg in the same pan 4 min.", "Split into 4 containers. Fridge up to 3 days; reheat until steaming hot."], "kcal": 540, "p": 44, "f": 9, "c": 66}, {"slot": "lunch", "name": "Tuna chickpea wrap", "serves": 1, "mins": 8, "ing": ["1 wholemeal wrap", "1 tin tuna in springwater, drained", "⅓ tin chickpeas, drained", "½ capsicum, sliced", "2 tbsp Greek yoghurt", "handful spinach"], "steps": ["Roughly mash chickpeas with tuna, yoghurt, lemon juice, salt and pepper.", "Lay spinach and capsicum on the wrap, add the filling, roll tight.", "Wrap in foil to carry. Eat the same day."], "kcal": 430, "p": 39, "f": 7, "c": 46}, {"slot": "dinner", "name": "Chicken and red lentil dal with rice", "serves": 4, "mins": 35, "ing": ["400 g chicken thigh or breast for 4, diced", "200 g red lentils for 4, rinsed", "1 large onion for 4", "1 tin chopped tomatoes (400 g) for 4", "200 g spinach for 4", "4 tsp oil for 4", "600 g cooked rice for 4"], "steps": ["Fry onion in oil 5 min. Add 2 tsp each garlic and ginger, 1 tsp each cumin, turmeric, garam masala; stir 1 min.", "Add chicken, brown 4 min.", "Add lentils, tomatoes and 750 ml water. Simmer 20 min, stirring, until lentils are soft and chicken cooked.", "Stir in spinach and salt. Serve with rice. Freezes well."], "kcal": 580, "p": 42, "f": 8, "c": 76}, {"slot": "dinner", "name": "Beef and vegetable stir-fry", "serves": 1, "mins": 20, "ing": ["150 g lean beef strips", "150 g stir-fry vegetables", "½ capsicum", "1 tbsp reduced-salt soy sauce", "1 tsp oil", "150 g cooked rice"], "steps": ["Heat oil in a wok on high until smoking.", "Stir-fry beef 2–3 min, remove.", "Stir-fry vegetables and capsicum 3 min with garlic and ginger.", "Return beef, add soy sauce and a splash of water, toss 1 min. Serve on rice."], "kcal": 530, "p": 43, "f": 12, "c": 56}, {"slot": "dinner", "name": "Tomato fish curry", "serves": 2, "mins": 25, "ing": ["300 g white fish fillets for 2", "½ tin chopped tomatoes", "1 onion for 2", "150 g spinach for 2", "2 tsp oil for 2", "300 g cooked rice for 2"], "steps": ["Fry onion in oil 5 min; add garlic, ginger, 1 tsp each turmeric, cumin, chilli.", "Add tomatoes and 100 ml water, simmer 8 min.", "Lay fish pieces in the sauce, cover, cook 6–8 min until it flakes.", "Stir spinach in gently. Serve with rice."], "kcal": 430, "p": 36, "f": 8, "c": 51}, {"slot": "dinner", "name": "Tofu bhurji wrap (vegetarian)", "serves": 1, "mins": 15, "ing": ["200 g firm tofu, crumbled", "½ small onion", "1 small tomato", "½ capsicum", "1 tsp oil", "1 wholemeal wrap"], "steps": ["Fry onion and capsicum in oil 3 min; add tomato, cumin, turmeric, chilli.", "Crumble in tofu, cook 5 min until hot and lightly dry.", "Season with salt and lemon; roll in the wrap."], "kcal": 520, "p": 34, "f": 23, "c": 42}, {"slot": "snack", "name": "Yoghurt berry bowl", "serves": 1, "mins": 2, "ing": ["200 g plain Greek yoghurt", "1 cup berries"], "steps": ["Spoon yoghurt into a bowl or container, top with berries."], "kcal": 190, "p": 19, "f": 2, "c": 20}, {"slot": "snack", "name": "Shift snack box", "serves": 1, "mins": 10, "ing": ["2 hard-boiled eggs", "1 banana", "300 ml skim milk (carton or bottle)"], "steps": ["Boil eggs 10 min, cool in cold water, peel. Batch-cook 6 at once; they keep 5 days in the fridge.", "Pack with banana and a cold milk bottle."], "kcal": 350, "p": 24, "f": 10, "c": 43}, {"slot": "breakfast", "name": "Trainer's breakfast: eggs and avocado toast", "serves": 1, "mins": 10, "ing": ["2 whole eggs + 3 egg whites", "2 slices multigrain bread", "70–75 g avocado, mashed"], "steps": ["Scramble or poach the eggs and whites with salt and pepper.", "Toast the bread, spread the avocado, eggs on top."], "kcal": 510, "p": 33, "f": 23, "c": 41}, {"slot": "breakfast", "name": "Trainer's breakfast, fat-loss version", "serves": 1, "mins": 10, "ing": ["2 whole eggs + 3 egg whites", "2 slices multigrain bread", "50 g avocado"], "steps": ["As the trainer's breakfast, with less avocado."], "kcal": 480, "p": 32, "f": 20, "c": 39}, {"slot": "lunch", "name": "Trainer's lunch: chicken, rice and dal", "serves": 1, "mins": 30, "ing": ["190 g cooked rice", "220 g chicken (weighed raw)", "150 g cooked dal", "200 g stir-fried mixed vegetables", "1 tsp oil"], "steps": ["Cook rice and dal (or batch-cook for the week).", "Stir-fry chicken and vegetables in 1 tsp oil.", "Can swap with dinner."], "kcal": 810, "p": 75, "f": 10, "c": 97}, {"slot": "lunch", "name": "Trainer's lunch, fat-loss version", "serves": 1, "mins": 30, "ing": ["150 g cooked rice", "220 g chicken (weighed raw)", "150 g cooked dal", "200 g stir-fried mixed vegetables", "1 tsp oil, measured"], "steps": ["As the trainer's lunch, with less rice. Measure the oil: each extra tablespoon adds about 120 kcal."], "kcal": 760, "p": 74, "f": 10, "c": 86}, {"slot": "snack", "name": "Trainer's snack: yoghurt and fruit", "serves": 1, "mins": 2, "ing": ["220 g Greek yoghurt (low fat)", "70 g mixed frozen fruit"], "steps": ["Top the yoghurt with the fruit."], "kcal": 190, "p": 20, "f": 2, "c": 18}, {"slot": "dinner", "name": "Trainer's dinner: protein oat bowl or smoothie", "serves": 1, "mins": 5, "ing": ["70 g oats", "50 g protein powder (2 scoops)", "5 g chia seeds", "70 g blueberries", "1 banana", "7 g almonds", "120 ml almond milk"], "steps": ["Blend everything into a smoothie, or mix it in a bowl.", "Can swap with lunch."], "kcal": 690, "p": 53, "f": 15, "c": 87}, {"slot": "dinner", "name": "Trainer's dinner, fat-loss version", "serves": 1, "mins": 5, "ing": ["70 g oats", "25 g protein powder (1 scoop)", "5 g chia seeds", "70 g blueberries", "1 banana", "7 g almonds", "120 ml almond milk"], "steps": ["As the trainer's dinner, with one scoop of protein powder."], "kcal": 590, "p": 33, "f": 13, "c": 85}]</script>
+<script src="three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='bodychart.v1';
+let state={entries:[],metrics:{},level:'new',updated:0};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.entries))state=Object.assign(state,s)}catch(e){}
+
+/* ---------- regions ---------- */
+const LABELS={pelvis:['Hip flexors / groin','Glutes'],abdomen:['Abdomen','Lower back'],chest:['Chest','Upper back'],neck:['Front of neck','Back of neck'],head:['Head','Head'],shoulder:['Shoulder','Shoulder'],upperarm:['Biceps','Triceps'],elbow:['Elbow','Elbow'],forearm:['Forearm (palm side)','Forearm (back)'],wrist:['Wrist','Wrist'],hand:['Hand','Hand'],hip:['Hip joint','Hip joint'],thigh:['Quads','Hamstrings'],knee:['Front of knee','Back of knee'],lowerleg:['Shin','Calf / Achilles'],ankle:['Ankle','Ankle'],foot:['Top of foot','Heel / sole']};
+const AREA=(k,f)=>({head:'head',neck:'neck',shoulder:'shoulder',upperarm:'arm',elbow:'arm',forearm:'arm',wrist:'arm',hand:'arm',chest:f==='front'?'chest':'upperback',abdomen:f==='front'?'core':'lowerback',pelvis:'hip',hip:'hip',thigh:f==='front'?'quads':'hamstrings',knee:'knee',lowerleg:'lowerleg',ankle:'lowerleg',foot:'lowerleg'})[k];
+const AREA_NAME={head:'Head',neck:'Neck',shoulder:'Shoulder',arm:'Arm, elbow and wrist',chest:'Chest',upperback:'Upper back',lowerback:'Lower back',core:'Abdomen',hip:'Hip, groin and glutes',quads:'Quads',hamstrings:'Hamstrings',knee:'Knee',lowerleg:'Calf, shin, ankle and foot'};
+const label=(k,side,face)=>(side?(side==='L'?'Left ':'Right '):'')+LABELS[k][face==='back'?1:0].replace(/^./,c=>side?c.toLowerCase():c);
+
+/* movement sliders: [name, pivot, axis, sign, min, max] ; sign 's' = side-dependent */
+const MOVES={
+ neck:[['Nod down / look up','neck','x',1,-50,60],['Turn head','neck','y',1,-80,80]],head:[['Nod down / look up','neck','x',1,-50,60],['Turn head','neck','y',1,-80,80]],
+ chest:[['Twist upper body','spine','y',1,-45,45],['Bend forward / back','spine','x',1,-25,90]],abdomen:[['Bend forward / back','spine','x',1,-25,90],['Side bend','spine','z','s0',-35,35]],
+ shoulder:[['Raise arm forward','sh','x',-1,0,180],['Raise arm to side','sh','z','s',0,180]],upperarm:[['Raise arm forward','sh','x',-1,0,180],['Bend elbow','el','x',-1,0,145]],
+ elbow:[['Bend elbow','el','x',-1,0,145]],forearm:[['Bend elbow','el','x',-1,0,145],['Bend wrist','wr','x',-1,-70,70]],wrist:[['Bend wrist','wr','x',-1,-70,70]],hand:[['Bend wrist','wr','x',-1,-70,70]],
+ pelvis:[['Lift knee (hip flex)','hp','x',-1,-20,120],['Leg out to side','hp','z','s',0,45]],hip:[['Lift knee (hip flex)','hp','x',-1,-20,120],['Leg out to side','hp','z','s',0,45]],
+ thigh:[['Lift knee (hip flex)','hp','x',-1,-20,120],['Bend knee','kn','x',1,0,140]],knee:[['Bend knee','kn','x',1,0,140]],lowerleg:[['Bend knee','kn','x',1,0,140],['Point / flex foot','an','x',1,-20,45]],
+ ankle:[['Point / flex foot','an','x',1,-20,45]],foot:[['Point / flex foot','an','x',1,-20,45]]};
+
+/* ---------- 3D ---------- */
+const cv=$('#cv'),stage=$('#stage');
+let R,scene,cam,root,pick=[],piv={},sel=null,camDist=4.4,dirty=true,meshBy={},pins=[],pend=null,focusY=.92;
+const BASE=0xcfd3d8;
+function heat(n,red){return red||n>=7?0xd64045:n>=4?0xec8a3b:n>=1?0xe9b949:BASE}
+function init3d(){
+  if(!window.THREE){$('#loading').textContent='3D library did not load. The log and plan below still work.';return}
+  try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){R=null;$('#loading').textContent='3D is not available on this phone. Use "Pick an area from a list" below.';return}R.setPixelRatio(Math.min(1.5,devicePixelRatio));
+  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,1,.1,30);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x6b717a,.55));const d=new THREE.DirectionalLight(0xffffff,.7);d.intensity=.5;d.position.set(2,3,4);scene.add(d);const d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-2,2,-4);scene.add(d2);
+  root=new THREE.Group();scene.add(root);
+  const G=()=>new THREE.Group();
+  const part=(par,key,side,geo,pos,scale)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:BASE,roughness:.75,metalness:0}));m.position.set(...pos);if(scale)m.scale.set(...scale);m.userData={key,side};par.add(m);pick.push(m);meshBy[key+side]=m;return m};
+  const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,24),sph=r=>new THREE.SphereGeometry(r,24,18),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+  const pel=G();pel.position.y=.95;root.add(pel);part(pel,'pelvis','',cyl(.16,.14,.17),[0,0,0],[1,1,.72]);
+  const sp=G();sp.position.y=.085;pel.add(sp);piv.spine=sp;part(sp,'abdomen','',cyl(.145,.158,.2),[0,.1,0],[1,1,.7]);
+  const ch=G();ch.position.y=.2;sp.add(ch);part(ch,'chest','',cyl(.195,.148,.3),[0,.15,0],[1,1,.62]);
+  const nk=G();nk.position.y=.3;ch.add(nk);piv.neck=nk;part(nk,'neck','',cyl(.05,.056,.1),[0,.05,0]);part(nk,'head','',sph(.1),[0,.2,.01],[.86,1.08,.98]);
+  for(const s of ['L','R']){const sx=s==='L'?1:-1;
+    const sh=G();sh.position.set(.205*sx,.265,0);ch.add(sh);piv['sh'+s]=sh;part(sh,'shoulder',s,sph(.058),[0,0,0]);part(sh,'upperarm',s,cyl(.046,.04,.27),[0,-.15,0]);
+    const el=G();el.position.y=-.29;sh.add(el);piv['el'+s]=el;part(el,'elbow',s,sph(.042),[0,0,0]);part(el,'forearm',s,cyl(.038,.03,.24),[0,-.13,0]);
+    const wr=G();wr.position.y=-.26;el.add(wr);piv['wr'+s]=wr;part(wr,'wrist',s,sph(.031),[0,0,0]);part(wr,'hand',s,box(.07,.11,.03),[0,-.075,0]);
+    const hp=G();hp.position.set(.09*sx,-.05,0);pel.add(hp);piv['hp'+s]=hp;part(hp,'hip',s,sph(.072),[0,0,0]);part(hp,'thigh',s,cyl(.078,.056,.4),[0,-.22,0]);
+    const kn=G();kn.position.y=-.43;hp.add(kn);piv['kn'+s]=kn;part(kn,'knee',s,sph(.058),[0,0,0]);part(kn,'lowerleg',s,cyl(.054,.038,.37),[0,-.2,0]);
+    const an=G();an.position.y=-.4;kn.add(an);piv['an'+s]=an;part(an,'ankle',s,sph(.04),[0,0,0]);part(an,'foot',s,box(.075,.045,.2),[0,-.04,.055]);
+  }
+  $('#loading').remove();
+  new ResizeObserver(size).observe(stage);size();paint();loop();
+}
+function size(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();place();}
+function place(){const t=Math.min(1,Math.max(0,(camDist-1.2)/(4.4-1.2)));const ty=focusY+(.92-focusY)*t;cam.position.set(0,ty+.13*t,camDist);cam.lookAt(0,ty,0);dirty=true}
+function focusSel(){if(pend){const v=new THREE.Vector3();pend.getWorldPosition(v);focusY=v.y}}
+function loop(){if(dirty&&R){R.render(scene,cam);dirty=false}requestAnimationFrame(loop)}
+let rotTarget=null;
+function turnTo(deg){rotTarget=deg*Math.PI/180;const step=()=>{const d=rotTarget-root.rotation.y;if(Math.abs(d)<.01||matchMedia('(prefers-reduced-motion:reduce)').matches){root.rotation.y=rotTarget;dirty=true;return}root.rotation.y+=d*.2;dirty=true;requestAnimationFrame(step)};step()}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>turnTo(+b.dataset.view));
+$('#zin').onclick=()=>{camDist=Math.max(1.2,camDist-.5);focusSel();place()};$('#zout').onclick=()=>{camDist=Math.min(6,camDist+.5);place()};
+$('#resetPose').onclick=()=>{for(const k in piv)piv[k].rotation.set(0,0,0);dirty=true;if(sel)showMovers()};
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,moved:0};});
+cv.addEventListener('pointermove',e=>{if(!down||!root)return;const dx=e.clientX-down.x;down.moved+=Math.abs(dx);down.x=e.clientX;root.rotation.y+=dx*.012;dirty=true});
+cv.addEventListener('pointerup',e=>{if(down&&down.moved<6)pickAt(e);down=null});
+cv.addEventListener('pointerleave',()=>down=null);cv.addEventListener('pointercancel',()=>down=null);
+function pickAt(e){if(!R)return;const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);const hit=rc.intersectObjects(pick,false)[0];if(!hit)return;const loc=hit.object.worldToLocal(hit.point.clone());const face=loc.z>=0?'front':'back';const pp=hit.object.parent.worldToLocal(hit.point.clone());const pt=[pp.x,pp.y,pp.z].map(n=>+n.toFixed(3));
+  if(sel&&sel.mesh===hit.object&&sel.face===face){sel.pt=pt;setPend();$('#pinMsg').textContent='Pin moved. Tap again to adjust it.';return}
+  select(hit.object,face,pt)}
+function pinMesh(r,col,op,dia){return new THREE.Mesh(dia?new THREE.OctahedronGeometry(r*1.5):new THREE.SphereGeometry(r,16,12),new THREE.MeshStandardMaterial({color:col,roughness:.4,transparent:op<1,opacity:op,emissive:col,emissiveIntensity:.25}))}
+function setPend(){if(pend){pend.parent&&pend.parent.remove(pend);pend=null}if(!sel||!sel.pt||!sel.mesh||!sel.mesh.parent||!window.THREE)return;pend=pinMesh(.02,0x2563eb,1);pend.position.set(...sel.pt);sel.mesh.parent.add(pend);const ring=pinMesh(.032,0x2563eb,.3);pend.add(ring);if(camDist<4.4){focusSel();place()}dirty=true}
+function drawPins(){if(!R)return;for(const p of pins)p.parent&&p.parent.remove(p);pins=[];const latest=new Set(latestAll().map(e=>e.id));
+  for(const e of state.entries){if(!e.pt)continue;const m=meshBy[e.key+e.side];if(!m)continue;const lt=latest.has(e.id);const col=e.sound&&e.intensity===0&&!isRed(e)?0x7c3aed:heat(e.intensity,isRed(e));const p=pinMesh(lt?.016:.011,col,lt?1:.45,!!e.sound);p.position.set(...e.pt);m.parent.add(p);pins.push(p)}dirty=true}
+
+/* ---------- selection & form ---------- */
+const TYPES=['Dull ache','Sharp','Burning','Tingling / numb','Stiff','Throbbing'],WHEN=['At rest','Moving','Morning','Night','After activity','Sitting long'],FLAGS=['Numbness or weakness','Wakes me at night','Swelling, heat or redness','Started with a fall or injury','Locks, catches or gives way'];
+const SOUNDS=['None','Pop / crack','Click','Grinding','Clunk'];
+const chips=(id,arr,name)=>$(id).innerHTML=arr.map((t,i)=>`<label><input type="checkbox" name="${name}" value="${esc(t)}">${esc(t)}</label>`).join('');
+chips('#types',TYPES,'t');chips('#when',WHEN,'w');chips('#flags',FLAGS,'f');
+$('#sound').innerHTML=SOUNDS.map((t,i)=>`<label><input type="radio" name="snd" value="${i?esc(t):''}"${i?'':' checked'}>${esc(t)}</label>`).join('');
+$('#iv').oninput=()=>$('#ivOut').textContent=$('#iv').value;
+let painAngle=null,popAngle=null,editing=null;
+function select(mesh,face,pt){
+  if(sel&&sel.mesh&&sel.mesh.material)sel.mesh.material.emissive.setHex(0);
+  sel={mesh,key:mesh.userData.key,side:mesh.userData.side,face,pt};painAngle=null;popAngle=null;setPend();
+  if(mesh.material)mesh.material.emissive.setHex(0x2a3a55);dirty=true;
+  const lb=label(sel.key,sel.side,face),last=latestFor(sel.key,sel.side,face);
+  $('#selHead').innerHTML=`<h2>${esc(lb)}</h2><p class="small mute">${last?`Last logged ${esc(new Date(last.ts).toLocaleDateString())}: ${last.intensity}/10`:'Nothing logged here yet.'}</p><p class="small" id="pinMsg">Blue pin marks the exact spot. Tap again to move it; zoom in with + for precision.</p>`;
+  $('#form').hidden=false;$('#saved').textContent='';if(last){$('#iv').value=last.intensity;$('#ivOut').textContent=last.intensity;$('#dur').value=last.dur}
+  showMovers();
+}
+{const opts=[];for(const k in LABELS){const sides=['shoulder','upperarm','elbow','forearm','wrist','hand','hip','thigh','knee','lowerleg','ankle','foot'].includes(k)?['L','R']:[''];for(const sd of sides)for(const f of(LABELS[k][0]===LABELS[k][1]?['front']:['front','back']))opts.push([k+'|'+sd+'|'+f,label(k,sd,f)])}
+ opts.sort((a,b)=>a[1].localeCompare(b[1]));$('#pickList').innerHTML+=opts.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');
+ $('#pickList').onchange=e=>{const[k,sd,f]=e.target.value.split('|');if(!k)return;const m=meshBy[k+sd]||{userData:{key:k,side:sd}};select(m,f,null);$('#panel').scrollIntoView({block:'start'})}}
+function pivotOf(m){return piv[m[1]+(['neck','spine'].includes(m[1])?'':sel.side)]}
+function showMovers(){
+  const ms=MOVES[sel.key]||[];const sx=sel.side==='R'?-1:1;
+  $('#movers').innerHTML=ms.length?`<span style="font-weight:600;font-size:15px">Move it</span>`+ms.map((m,i)=>{const p=pivotOf(m);const sign=m[3]==='s'?sx:m[3]==='s0'?1:m[3];const cur=p?Math.round(p.rotation[m[2]]*180/Math.PI/sign):0;return`<div class="mover"><input type="range" data-i="${i}" min="${m[4]}" max="${m[5]}" value="${cur}" aria-label="${esc(m[0])}"><output>${cur}°</output><span class="small mute">${esc(m[0])}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:end"><button type="button" data-pa="${i}" style="min-height:36px;font-size:14px">Pain starts here</button><button type="button" data-po="${i}" style="min-height:36px;font-size:14px">Pops here</button></span></div>`}).join('')+`<p class="small" id="paOut"></p>`:'';
+  $('#movers').querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>{const m=ms[+r.dataset.i],p=pivotOf(m);const sign=m[3]==='s'?sx:m[3]==='s0'?1:m[3];if(p){p.rotation[m[2]]=(+r.value)*sign*Math.PI/180;dirty=true}r.nextElementSibling.textContent=r.value+'°'});
+  const angOut=()=>{const o=$('#paOut');if(o)o.textContent=[painAngle&&`Pain starts at ${painAngle.deg}° (${painAngle.name})`,popAngle&&`Pops at ${popAngle.deg}° (${popAngle.name})`].filter(Boolean).join(' · ')};angOut();
+  const grab=i=>({name:ms[i][0],deg:+$('#movers').querySelector(`input[data-i="${i}"]`).value});
+  $('#movers').querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{painAngle=grab(+b.dataset.pa);angOut()});
+  $('#movers').querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{popAngle=grab(+b.dataset.po);const r=document.querySelector('input[name=snd][value="Pop / crack"]');if(!document.querySelector('input[name=snd]:checked').value&&r)r.checked=true;angOut()});
+}
+const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
+$('#form').addEventListener('submit',e=>{e.preventDefault();if(!sel)return;
+  const en={id:Date.now().toString(36),ts:Date.now(),key:sel.key,side:sel.side,face:sel.face,label:label(sel.key,sel.side,sel.face),intensity:+$('#iv').value,types:vals('t'),when:vals('w'),dur:$('#dur').value,flags:vals('f'),angle:painAngle,pt:sel.pt||null,sound:(document.querySelector('input[name=snd]:checked')||{}).value||'',soundPain:$('#soundPain').checked,popAngle:popAngle,note:$('#note').value.trim().slice(0,400)};
+  let msg='Saved. Tap again to pin another spot.';
+  const old=editing&&state.entries.find(x=>x.id===editing);
+  if(old){en.id=old.id;en.ts=old.ts;en.edited=Date.now();state.entries[state.entries.indexOf(old)]=en;msg='Entry updated.'}else state.entries.push(en);
+  endEdit();$('#note').value='';document.querySelectorAll('#form input[type=checkbox]').forEach(c=>c.checked=false);document.querySelector('input[name=snd]').checked=true;popAngle=null;painAngle=null;
+  sel.pt=null;setPend();save();$('#saved').textContent=msg;render();});
+function endEdit(){editing=null;$('#submitBtn').textContent='Save to log';$('#cancelEd').hidden=true}
+$('#cancelEd').onclick=()=>{endEdit();$('#saved').textContent='Edit cancelled.';if(sel){sel.pt=null;setPend()}};
+function startEdit(id){const e=state.entries.find(x=>x.id===id);if(!e)return;const m=meshBy[e.key+e.side];
+  if(m)select(m,e.face,e.pt||null);else{sel={key:e.key,side:e.side,face:e.face,pt:e.pt,mesh:null};$('#form').hidden=false}
+  editing=id;$('#submitBtn').textContent='Update entry';$('#cancelEd').hidden=false;
+  $('#selHead h2').textContent='Editing: '+e.label;
+  $('#iv').value=e.intensity;$('#ivOut').textContent=e.intensity;$('#dur').value=e.dur;$('#note').value=e.note||'';
+  const tick=(n,arr)=>document.querySelectorAll(`input[name=${n}]`).forEach(c=>c.checked=(arr||[]).includes(c.value));
+  tick('t',e.types);tick('w',e.when);tick('f',e.flags);
+  document.querySelectorAll('input[name=snd]').forEach(c=>c.checked=c.value===(e.sound||''));$('#soundPain').checked=!!e.soundPain;
+  painAngle=e.angle||null;popAngle=e.popAngle||null;const o=$('#paOut');if(o)o.textContent=[painAngle&&`Pain starts at ${painAngle.deg}° (${painAngle.name})`,popAngle&&`Pops at ${popAngle.deg}° (${popAngle.name})`].filter(Boolean).join(' · ');
+  $('#saved').textContent='Change anything, tap the body to move the pin, then press Update entry.';
+  $('#panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
+
+/* ---------- logic ---------- */
+function latestFor(k,s,f){let r=null;for(const e of state.entries)if(e.key===k&&e.side===s&&e.face===f&&(!r||e.ts>r.ts))r=e;return r}
+function latestAll(){const m=new Map();for(const e of state.entries){const id=e.key+'|'+e.side+'|'+e.face;if(!m.has(id)||m.get(id).ts<e.ts)m.set(id,e)}return[...m.values()]}
+const isRed=e=>e.flags.length>0||e.types.includes('Tingling / numb')||e.intensity>=8;
+function statusOf(e){if(isRed(e))return 3;if(e.intensity>=4||e.dur==='lt2w'&&e.intensity>0)return 2;if(e.intensity>=1||e.soundPain)return 1;return 0}
+function areaStatus(){const a={};for(const e of latestAll()){const k=AREA(e.key,e.face);const s=statusOf(e);if(!a[k]||a[k].s<s)a[k]={s,e};}return a}
+function paint(){if(!R)return;for(const m of pick){let n=0,red=false;for(const f of['front','back']){const e=latestFor(m.userData.key,m.userData.side,f);if(e){n=Math.max(n,e.intensity);red=red||isRed(e)}}m.material.color.setHex(heat(n,red))}drawPins();dirty=true}
+
+const LIB={
+neck:{1:[['Chin nods, lying down','10 × 5 s hold','Small nod, front of neck stays soft'],['Neck isometric press','4 directions × 5 × 10 s, 30% effort','Hand on head, head does not move']],2:[['Chin-tucked head lift, lying','3 × 8, 3 s hold','Stop if pain goes above 3'],['Band row','3 × 12 slow','Shoulder blades back, neck long']]},
+shoulder:{1:[['Isometric external rotation at wall','5 × 30 s, 30–50% effort','Elbow at side, press back of wrist into wall'],['Isometric press-out at wall','5 × 30 s, 30–50% effort','Arm by side, press outward, no shrug']],2:[['Side-lying external rotation','3 × 12, 3 s lowering','Light weight, towel under elbow'],['Scaption raise to shoulder height','3 × 10, 3 s lowering','Thumbs up, arms slightly forward']]},
+arm:{1:[['Isometric wrist extension hold','5 × 45 s, moderate','Forearm on table, hold a light weight still'],['Grip squeeze, soft ball','5 × 10 s','Pain no more than 3']],2:[['Slow wrist extension curl','3 × 15, 4 s lowering','Use the other hand to lift if needed'],['Slow hammer curl','3 × 10, 3 s lowering','Elbow stays still']]},
+chest:{1:[['Gentle doorway chest stretch','3 × 30 s','Mild stretch only'],['Wall push-up hold','5 × 20 s','Body in a straight line']],2:[['Incline push-up, hands on bench','3 × 8–12, 3 s lowering','Lower the bench over the weeks']]},
+upperback:{1:[['Open book rotation, side-lying','2 × 8 each side','Breathe out as you turn'],['Cat–cow','2 × 10','Slow']],2:[['Lying Y–T raises','3 × 8 each','Thumbs up, no weight at first'],['Band pull-apart','3 × 15','Squeeze shoulder blades together']]},
+lowerback:{1:[['Walking','10–20 min daily','Easy pace'],['McGill curl-up','3 rounds of 5 × 8 s hold','One knee bent, hands under low back'],['Bird dog','3 × 5 each side × 8 s','Spine stays still']],2:[['Side plank from knees','3 × 20–30 s each side','Move to feet when easy'],['Glute bridge','3 × 12, 2 s hold at top','Ribs down'],['Hip hinge with a stick','3 × 10','Stick touches head, upper back and tailbone']]},
+core:{1:[['Dead bug breathing','3 × 5 slow breaths','Low back gently pressed down']],2:[['Dead bug','3 × 8 each side','Slow, back stays flat'],['Front plank','3 × 20–40 s','Stop before your back sags']]},
+hip:{1:[['Ball squeeze between knees, lying','5 × 30 s, 50% effort','For groin pain'],['Glute bridge hold','5 × 30 s','Squeeze glutes']],2:[['Short Copenhagen plank, knee on bench','3 × 15–20 s each side','Builds the inner thigh'],['Clamshell with band','3 × 15 each','Heels together, pelvis still'],['Bodyweight split squat','3 × 8 each','Pain no more than 3']]},
+quads:{1:[['Wall sit','5 × 45 s, depth where pain stays ≤3','Holds often ease tendon pain short-term'],['Quad set','10 × 10 s','Straight leg, tighten so kneecap lifts']],2:[['Slow step-down from low step','3 × 8, 3 s lowering','Knee follows toes'],['Spanish squat, band behind knees','3 × 10, 3 s lowering','Shins stay upright']]},
+hamstrings:{1:[['Bridge on heels, hold','5 × 30 s','Feet further away is harder'],['Heel dig, lying, knee bent','5 × 20 s, 50% effort','Push heel into floor']],2:[['Single-leg bridge','3 × 8 each','Hips level'],['Assisted Nordic curl','3 × 4–6','Lower slowly only as far as you control']]},
+knee:{1:[['Spanish squat or wall sit hold','5 × 45 s','Depth where pain stays ≤3'],['Quad set','10 × 10 s','']],2:[['Slow box squat','3 × 8, 4 s lowering','Use a box height you control'],['Slow step-down','3 × 8 each','']]},
+lowerleg:{1:[['Calf raise hold, both legs','5 × 45 s','Rise halfway and hold'],['Ankle alphabet','2 rounds each foot','Gentle range'],['Toe raises, back to wall','3 × 15','For shin pain']],2:[['Slow calf raise','3 × 15, 3 s up and 3 s down','Move to one leg when easy'],['Single-leg balance','3 × 30 s each','Eyes closed when easy']]}};
+const MAIN={A:[['Goblet squat',['knee','quads','hip'],['Glute bridge',['hip']]],['Push-up, hands raised if needed',['chest','shoulder','arm'],null],['One-arm dumbbell row',['upperback','arm'],['Band pull-apart',['upperback']]],['Romanian deadlift',['hamstrings','lowerback','hip'],['Bird dog',['lowerback','core']]],['Farmer carry',['arm','core'],['Dead bug',['core']],'3 × 30–40 m']],
+ B:[['Split squat',['knee','quads','hip'],['Hip thrust',['hip','hamstrings']]],['Half-kneeling overhead press',['shoulder','arm'],['Isometric press-out at wall',['shoulder']]],['Band pulldown or chin-up',['upperback','arm','shoulder'],['Lying Y–T raises',['upperback']]],['Hip thrust',['hip','hamstrings'],['Clamshell',['hip']]],['Calf raise',['lowerleg'],['Single-leg balance',['lowerleg']]],['Nordic curl, assisted',['hamstrings','knee'],['Bridge on heels, hold',['hamstrings']],'2 × 4–6, lower slowly'],['Side plank',['core','lowerback'],['Dead bug',['core']],'3 × 20–40 s each side']]};
+const POWER=[['Box jump, step down',['knee','quads','lowerleg'],'3 × 3–5'],['Med-ball chest throw',['chest','shoulder','arm'],'3 × 5'],['Kettlebell swing',['hip','hamstrings','lowerback'],'3 × 10']];
+const DOSE={new:'2 × 10–12, stop with 3 reps left',trained:'3 × 6–10, stop with 1–2 reps left',advanced:'4 × 4–8, stop with 1–2 reps left'};
+function vid(name){const q=String(name).split(' (')[0].replace(/,.*$/,'')+' exercise proper form';return `<a class="watch" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">▶ Video</a>`}
+let EXD={};
+fetch('ex.json').then(r=>r.json()).then(d=>{EXD=d;drawPlan()}).catch(()=>{});
+const TQ={walk:{name:'Walk',steps:['Walk at a pace where you could talk but not sing.','Splitting it into two walks is fine.','Flat ground first. Add hills only when your daily check is green.']},
+ warmup:{name:'Warm-up',steps:['5 minutes on a bike or brisk walk.','Lower days: 5 cat–cows, 10 glute bridges, 5 bird dogs each side. Upper days: 10 wall slides, 15 band pull-aparts, 10 external rotations each arm.','Two lighter build-up sets of the first exercise.']},
+ warmbase:{name:'Warm-up: daily base',steps:['Crocodile breathing 1 min.','Cat–cow × 10.','Chin tucks × 10.','Glute bridge × 10.','Your hamstring drill × 10 each leg.']},
+ martial:{name:'Martial arts class',steps:['Boxing, Muay Thai, wrestling, judo or BJJ.','Tell the coach about past injuries.','Keep sparring light for the first months.']},
+ sprints:{name:'Hill sprints',steps:['Moderate hill.','Sprint 10–15 s at about 90% effort.','Walk back down to recover fully.','Repeat 6–10 times.']},
+ pinch:{name:'Plate pinch hold',steps:['Pinch two smooth weight plates together.','Hold at your side 20–30 s.']},
+ rot:{name:'Half-kneeling rotation',steps:['Kneel on one knee, other foot forward (hip flexor stretch position).','Hands across your chest. Slowly turn your chest to one side, then the other.','Hips stay facing forward.']},
+ openbook:{name:'Side-lying open book',steps:['Lie on your side, knees bent, arms together in front.','Slowly open the top arm across to the other side and follow it with your eyes.','Breathe out as you open. Return slowly.']},
+ stepout:{name:'Lateral step-out',steps:['Stand tall.','Step wide to one side into a half-squat, knee over toes.','Push back to standing.']}};
+const AREAS_OF={croc:[],catcow:['lowerback'],chintuck:['neck'],bridge:['hip','hamstrings'],slider:['hamstrings'],ake:['hamstrings'],curlup:['core'],birddog:['lowerback','core'],sideplank:['core','lowerback','shoulder'],hipflexor:['hip'],squathold:['knee','hip'],thoracic:['upperback'],wallslide:['shoulder','upperback'],neckiso:['neck'],boxsquat:['knee','quads','hip'],rdl:['hamstrings','lowerback','hip'],pushup:['chest','shoulder','arm'],row:['upperback','arm'],splitsquat:['knee','quads','hip'],pullapart:['upperback'],extrot:['shoulder'],carry:['arm','core'],hang:['shoulder','arm'],calf:['lowerleg'],backsquat:['knee','quads','hip','lowerback'],deadlift:['hamstrings','lowerback','hip'],dbbench:['chest','shoulder','arm'],ohp:['shoulder','arm'],pullup:['upperback','arm','shoulder'],dip:['chest','shoulder','arm'],bulgarian:['knee','quads','hip'],nordic:['hamstrings','knee'],kneeraise:['core','hip'],latraise:['shoulder'],curl:['arm'],hipthrust:['hip','hamstrings'],neckflex:['neck'],kbswing:['hip','hamstrings','lowerback'],boxjump:['knee','quads','lowerleg'],pistol:['knee','quads','hip'],rot:['upperback'],openbook:['upperback'],stepout:['knee','hip'],walk:[],warmup:[],warmbase:[],martial:[],sprints:['hamstrings','lowerleg','knee'],pinch:['arm']};
+const LIB2EX={'Chin nods, lying down':'chintuck','Neck isometric press':'neckiso','Isometric external rotation at wall':'extrot','Side-lying external rotation':'extrot','Cat–cow':'catcow','Band pull-apart':'pullapart','McGill curl-up':'curlup','Bird dog':'birddog','Side plank from knees':'sideplank','Glute bridge':'bridge','Glute bridge hold':'bridge','Single-leg bridge':'bridge','Bridge on heels, hold':'bridge','Assisted Nordic curl':'nordic','Slow calf raise':'calf','Calf raise hold, both legs':'calf','Front plank':'curlup','Hip hinge with a stick':'rdl','Bodyweight split squat':'splitsquat','Slow box squat':'boxsquat','Open book rotation, side-lying':'openbook'};
+const info=id=>EXD[id]||TQ[id]||{name:id};
+const PHASES={1:['Unlock','Calm the pain, restore movement'],2:['Rebuild','Learn the patterns under light load'],3:['Build','Muscle and real strength'],4:['Forge','Power, grip, neck, fighting skill']};
+const BOSSES={1:{name:'The Stiffness Warden',minDays:28,lockText:'4 weeks in Phase 1',crit:['Pain is 3/10 or lower on most days, for 2 weeks straight','Straight-leg raise reaches 60°+ on both legs without pain behind the knee','Bird dog: 5 × 8 s each side, pain-free','10 sit-to-stands from a chair without hands, pain-free','30-minute walk with no flare the next day','No numbness, tingling or weakness flags left in your pain log']},
+ 2:{name:'The Iron Gate',minDays:42,lockText:'6 weeks in Phase 2',crit:['Goblet squat to a normal chair with 16 kg+ × 10','10 floor push-ups with good form','RDL with about 20 kg total × 10, no back pain','Side plank on feet 30 s each side','Full dead hang for 30 s','Straight-leg raise 70°+ on both legs','No flare needing more than 2 days off in the last 3 weeks']},
+ 3:{name:'The Mountain',minTotal:270,lockText:'9 months of total training',crit:['Back squat about bodyweight × 5','Deadlift about 1.5 × bodyweight × 5','5 strict pull-ups, 20 push-ups, 8 dips','Straight-leg raise 80°+, or toe touch with straight knees','No pain flares needing time off in the last 2 months']}};
+const LEGEND=['Squat 1.5 × bodyweight','Deadlift 2 × bodyweight','Bench press 1 × bodyweight','10 strict pull-ups','15 strict pull-ups'];
+const RANKS=[[1,'Rusted'],[5,'Awakened'],[10,'Iron body'],[20,'Steel body'],[30,'Titan'],[45,'Warlord'],[60,'Mythic']];
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,pd=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)};
+const dBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5),addD=(x,n)=>{const d=pd(x);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+function G(){const g=state.game||(state.game={});const t=today();g.phase=g.phase||1;g.phaseStart=g.phaseStart||t;g.start=g.start||t;g.days=g.days||{};g.story=g.story||{};g.bosses=g.bosses||[];g.crit=g.crit||{};g.slr=g.slr||'nerve';g.checkins=g.checkins||[];return g}
+const I=(id,dose,optional)=>({id,dose,optional:!!optional});
+const WALK1=[10,15,20,25,30,40];
+function planFor(g,date){if(g.mode==='trainer')return trainerPlan(g,date);const dow=pd(date).getDay(),dip=Math.max(0,dBetween(g.phaseStart,date)),wk=Math.floor(dip/7);
+  const ham=g.slr==='muscle'?I('ake','2 × 8 each leg, 5 s hold'):I('slider','2 × 10 each leg');
+  const mob=[I('hipflexor','2 × 30 s each side'),I('squathold','3 × 30–60 s'),I('thoracic','3 spots × 3 breaths'),I('wallslide','2 × 10'),I('neckiso','5 × 10 s each direction')];
+  if(g.phase===1){const hold=wk>=2?10:8,base=[I('croc','2 min'),I('catcow','10 slow reps'),I('chintuck','10 × 5 s hold'),I('bridge',wk>=2?'3 × 12, 3 s squeeze':'2 × 10, 3 s squeeze'),ham],walk=I('walk',`${WALK1[Math.min(wk,5)]} min`);
+    if([1,3,5].includes(dow))return{title:'Day A: spine armour',items:[...base,I('curlup',`Holds of ${hold} s: 5, then 3, then 1`),I('birddog',`Holds of ${hold} s each side: 5, 3, 1`),I('sideplank',`Holds of ${hold} s each side: 5, 3, 1`),walk]};
+    if([2,4,6].includes(dow))return{title:'Day B: mobility',items:[...base,I('hipflexor','2 × 30 s each side'),I('squathold',wk>=2?'3 × 30–60 s':'3 × 20–30 s'),I('thoracic','3 spots × 3 breaths'),I('wallslide','2 × 10'),I('neckiso','5 × 10 s each direction'),walk]};
+    return{title:'Recovery day',items:[I('croc','2 min'),walk]}}
+  if(g.phase===2){const core=[I('curlup','One round: 5, 3, 1 holds'),I('birddog','One round each side'),I('sideplank','One round each side')];
+    if([1,3,5].includes(dow)){const isB=(dow===3)!==(wk%2===1);
+      return isB?{title:'Workout B',items:[I('warmbase','8 min'),I('rdl','3 × 8–12'),I('splitsquat','3 × 8 each leg'),I('extrot','2 × 12–15 each arm'),I('hang','3 × 10–30 s'),I('calf','3 × 12–15'),...core,I('rot','8 each way',true),I('openbook','8 each side',true),I('stepout','10 each way',true)]}
+        :{title:'Workout A',items:[I('warmbase','8 min'),I('boxsquat','3 × 8–12'),I('pushup','3 × 8–12'),I('row','3 × 8–12 each arm'),I('pullapart','2 × 15'),I('carry','3 × 30 m or 30 s'),...core]}}
+    if([2,4].includes(dow))return{title:'Mobility and walk',items:[...mob,I('walk','30–45 min')]};
+    if(dow===6)return{title:'Long walk',items:[I('walk','45 min, easy')]};
+    return{title:'Rest day',items:[I('croc','2 min')]}}
+  if(g.phase===3){const P=I;
+    if(dow===1)return{title:'Upper A',items:[P('warmup','10 min'),P('dbbench','4 × 6–10'),P('row','4 × 8–12 each'),P('ohp','3 × 8–10'),P('pullup','3 × 6–10, assisted or pulldown'),P('latraise','3 × 12–15'),P('curl','2 × 10–12')]};
+    if(dow===2)return{title:'Lower A',items:[P('warmup','10 min'),P('backsquat','4 × 5–8'),P('rdl','3 × 8–10'),P('bulgarian','3 × 8–10 each'),P('calf','3 × 12–15'),P('kneeraise','3 × 8–12'),P('sideplank','3 × 30 s each, on feet')]};
+    if(dow===3)return{title:'Walk and mobility',items:[I('walk','45 min'),...mob]};
+    if(dow===4)return{title:'Upper B',items:[P('warmup','10 min'),P('pullup','4 × 5–8'),P('dip','3 × 6–10'),P('row','3 × 10–12 each'),P('pushup','2 sets on the floor, stop 2 reps before failure'),P('latraise','3 × 15'),P('extrot','2 × 15 each'),P('curl','2 × 12')]};
+    if(dow===5)return{title:'Lower B',items:[P('warmup','10 min'),P('deadlift','3 × 5'),P('hipthrust','3 × 8–12'),P('splitsquat','3 × 10 each, with dumbbells'),P('nordic','2–3 × 3–5'),P('carry','3 × 40 m'),P('birddog','2 × 5 each, 8 s holds')]};
+    if(dow===6)return{title:'Walk',items:[I('walk','45 min')]};
+    return{title:'Rest day',items:[I('croc','2 min')]}}
+  if(dow===1)return{title:'Lower strength',items:[I('warmup','10 min'),I('boxjump','5 × 3, before lifting'),I('backsquat','5 × 3–5 heavy'),I('rdl','3 × 6'),I('nordic','3 × 5'),I('neckflex','2 × 15')]};
+  if(dow===2)return{title:'Fight training',items:[I('martial','60–90 min')]};
+  if(dow===3)return{title:'Upper strength',items:[I('warmup','10 min'),I('pullup','5 × 3–5 weighted'),I('dbbench','5 × 5'),I('dip','3 × 6–8 weighted'),I('row','3 × 8'),I('pinch','3 × 20–30 s')]};
+  if(dow===4)return{title:'Fight class or conditioning',minDone:1,items:[I('martial','60–90 min',true),I('sprints','6–10 × 10–15 s',true),I('kbswing','5 × 15',true)]};
+  if(dow===5)return{title:'Power and carries',items:[I('warmup','10 min'),I('deadlift','5 × 3, trap bar'),I('kbswing','5 × 10'),I('pistol','3 × 5 each leg'),I('carry','4 × 30 m heavy'),I('neckflex','2 × 15')]};
+  if(dow===6)return{title:'Long walk or hike',items:[I('walk','60+ min')]};
+  return{title:'Rest and mobility',items:[I('hipflexor','2 × 30 s each side'),I('squathold','3 × 60 s'),I('thoracic','3 spots × 3 breaths'),I('wallslide','2 × 10')]}}
+
+/* ---------- trainer's 4-day split (12 Dec 2026), with safety swaps ---------- */
+Object.assign(TQ,{
+ tr_smith:{name:'Incline Smith machine press',steps:['Bench at a low incline, about 30°. Bar lowers to the upper chest.','Shoulder blades squeezed back and down, feet flat, lower back keeps its natural curve.','Lower in 2–3 s, press up. Elbows about 45° from the body, not flared out wide.'],note:'Left shoulder flagged: if the front of the shoulder pinches, lower the bench to flat or use dumbbells with palms facing each other.'},
+ tr_pecdeck:{name:'Pec deck fly',steps:['Seat height so the handles are at chest level.','Slight bend in the elbows. Bring the handles together in front of the chest, squeeze 1 s.','Open slowly only until the arms are in line with the body. Not further back.']},
+ tr_push:{name:'Rope pushdown',steps:['Cable high, rope attachment. Elbows pinned to your sides.','Push the rope down until the arms are straight, spread the ends at the bottom.','Return slowly to about 90° at the elbow.'],note:'Elbow flagged: stop if elbow pain passes 3/10.'},
+ tr_skull:{name:'Lying dumbbell triceps extension (swap for rope overhead extension)',steps:['Lie on a flat bench, a dumbbell in each hand, arms straight above the chest, palms facing.','Bend only at the elbows, lowering the dumbbells beside your head.','Straighten the arms again. Upper arms stay still.'],note:'Swapped from the overhead rope extension: arms overhead loads the shoulder joint, and your left shoulder is flagged. Go back to the trainer\'s version once a GP or physio clears the shoulder.'},
+ tr_pulldown:{name:'Lat pulldown (to the front)',steps:['Thighs locked under the pads, grip a little wider than shoulders.','Lean back slightly, pull the bar to the top of the chest, elbows down toward the hips.','Return slowly until the arms are straight. Never pull behind the neck.']},
+ tr_row:{name:'Seated cable row',steps:['Feet on the plate, knees slightly bent, sit tall.','Pull the handle to your belly, squeeze shoulder blades together.','Let the arms go straight without rounding your lower back forward.'],note:'Lower back flagged: keep the trunk still; the arms and shoulder blades do the work.'},
+ tr_incurl:{name:'Incline dumbbell curl',steps:['Bench at about 45°, sit back, arms hanging straight down.','Curl without letting the elbows drift forward.','Lower slowly over 2–3 s.']},
+ tr_cablecurl:{name:'Cable curl',steps:['Cable low, straight bar or rope.','Elbows at your sides, curl up, lower slowly.'],note:'Your trainer wrote "biceps extensions" / "cable biceps press". This is the most likely meaning. Ask them and correct it.'},
+ tr_legpress:{name:'Leg press, shorter range',steps:['Feet hip-width, mid-plate. Lower back and hips flat on the pad the whole time.','Lower only until the knees are near 90° or just before your hips start to roll up off the seat, whichever comes first.','Press back up without locking the knees.'],note:'Shortened because your lower back is flagged and your hamstrings are tight: at the bottom of a deep press the pelvis tucks and the lower back rounds under load.'},
+ tr_legext:{name:'Leg extension',steps:['Knee joint lined up with the machine\'s pivot.','Straighten the legs, hold 1 s, lower slowly.'],note:'Knees flagged: if the kneecap hurts, shorten the range (stop the last part of the lowering).'},
+ tr_seatcurl:{name:'Seated leg curl',steps:['Pad just above the ankles, thigh pad snug.','Curl the heels under, lower slowly over 3 s.'],note:'Hamstrings flagged: stop the set if tingling or numbness starts or increases.'},
+ tr_lycurl:{name:'Lying leg curl',steps:['Hips pressed into the pad the whole time.','Curl, lower slowly.'],note:'Optional: skip it if your lower back aches or the hamstrings tingle. The seated curl already trains the same muscle.'},
+ tr_rearfly:{name:'Reverse pec deck fly',steps:['Face the pad, handles at shoulder height.','Pull the arms out and back in a wide arc, squeeze the upper back.','Return slowly.']}
+});
+Object.assign(AREAS_OF,{warmbase:[],walk:[],tr_smith:['chest','shoulder','arm'],tr_pecdeck:['chest','shoulder'],tr_push:['arm'],tr_skull:['arm'],tr_pulldown:['upperback','arm','shoulder'],tr_row:['upperback','arm','lowerback'],tr_incurl:['arm'],tr_cablecurl:['arm'],tr_legpress:['quads','knee','hip'],tr_legext:['quads','knee'],tr_seatcurl:['hamstrings','knee'],tr_lycurl:['hamstrings','knee','lowerback'],tr_rearfly:['upperback','shoulder']});
+function trainerPlan(g,date){const dow=pd(date).getDay(),wu=I('warmbase','8 min: your Phase 1 daily base'),core=[I('curlup','3 holds of 8–10 s'),I('birddog','3 holds of 8–10 s each side'),I('sideplank','3 × 15–30 s each side')],neck=[I('chintuck','2 × 10, 5 s hold'),I('pullapart','2 × 15'),I('extrot','2 × 12–15 each arm')];
+  if(dow===1)return{title:'Mon · Chest and triceps (trainer)',items:[wu,I('tr_smith','3 × 8–10'),I('tr_pecdeck','3 × 10–12'),I('dbbench','3 × 8–10'),I('tr_push','4 × 10'),I('tr_skull','4 × 10'),...neck]};
+  if(dow===2)return{title:'Tue · Back and biceps (trainer)',items:[wu,I('tr_pulldown','4 × 8–10'),I('tr_row','4 × 10'),I('tr_incurl','3 × 10–12'),I('tr_cablecurl','3 × 10–12'),...core]};
+  if(dow===3)return{title:'Wed · Legs (trainer, safer version)',items:[wu,I('tr_legpress','4 × 8–10'),I('boxsquat','4 × 8, goblet (dumbbell at chest) to a box'),I('tr_legext','3 × 10–13'),I('tr_seatcurl','3 × 10'),I('tr_lycurl','3 × 10',true),...core]};
+  if(dow===4){const ok=g.cleared&&!(areaStatus().shoulder&&areaStatus().shoulder.s===3);
+    return{title:'Thu · Shoulders and arms (trainer)',items:[wu,ok?I('ohp','3 × 10, seated dumbbells, palms facing'):I('extrot','3 × 12–15 each arm (in place of shoulder press)'),I('latraise','3 × 10, light, only to shoulder height'),I('tr_rearfly','3 × 10'),I('tr_cablecurl','3 × 10–12'),I('tr_push','3 × 10–12'),...neck],held:ok?null:g.cleared?'Shoulder press: held while your pain log still flags the shoulder. Log a new shoulder entry once it settles.':'Shoulder press: held until a GP or physio has checked your left shoulder (it has numbness or weakness logged).'}}
+  if(dow===5||dow===6)return{title:'Walk and core',items:[I('walk','30–45 min, brisk'),...core]};
+  return{title:'Rest day',items:[I('croc','2 min'),I('walk','20 min, easy',true)]}}
+const recoveryPlan=()=>({title:'Recovery quest',recovery:true,items:[I('croc','2 min'),I('catcow','5 gentle reps, pain-free range only'),I('chintuck','10 × 5 s hold'),I('walk','10–15 min, easy')]});
+function computeXP(g){let xp=50;for(const d of Object.values(g.days)){if(d.check)xp+=5;for(const v of Object.values(d.done||{}))if(v)xp+=5;for(const v of Object.values(d.side||{}))if(v)xp+=10;if(d.complete){xp+=40;if(d.complete.recovery)xp+=20}}
+  xp+=Math.max(0,(g.checkins||[]).length-1)*100;
+  xp+=state.entries.length*2+g.bosses.length*500+(g.story.gp?100:0)+(g.story.bloods?50:0);return xp}
+function levelInfo(xp){let L=1,acc=0,need=100;while(xp>=acc+need){acc+=need;L++;need=80+20*L}return{L,into:xp-acc,need}}
+const rankOf=L=>RANKS.filter(([m])=>L>=m).pop()[1];
+function streak(g){const t=today();let st=0,sh=0;const n=dBetween(g.start,t);for(let i=0;i<=n;i++){const done=!!(g.days[addD(g.start,i)]||{}).complete;if(done){st++;if(st%7===0)sh=Math.min(2,sh+1)}else if(i===n){}else if(sh>0)sh--;else st=0}return{st,sh}}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function howTo(id,nameOverride){const x=info(id),nm=nameOverride||x.name;$('#howT').textContent=nm;
+  $('#howBody').innerHTML=(x.panels?`<div class="panels fig">${x.panels.map(([cap,body])=>`<figure><svg viewBox="${x.vb}" role="img" aria-label="${esc(cap)}">${body}</svg><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`:'<p class="small mute">No drawing for this one; use the video link.</p>')
+   +(x.dose?`<p><b>Usual dose:</b> ${esc(x.dose)}</p>`:'')+(x.steps?`<ol>${x.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:'')
+   +(x.feel?`<p><b>You should feel:</b> ${esc(x.feel)}</p>`:'')+(x.mistake?`<p><b>Common mistake:</b> ${esc(x.mistake)}</p>`:'')+(x.note?`<p class="small">${esc(x.note)}</p>`:'')+`<p>${vid(nm)}</p>`;
+  $('#howto').hidden=false;$('#howClose').focus()}
+$('#howClose').onclick=()=>$('#howto').hidden=true;$('#howto').addEventListener('click',e=>{if(e.target.id==='howto')$('#howto').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#howto').hidden=true});
+const exCard=(key,id,name,dose,note,tag,locked,checked)=>`<li class="ex"><input type="checkbox" data-done="${esc(key)}"${checked?' checked':''}${locked?' disabled':''} aria-label="Done: ${esc(name)}"><div><div class="exn">${esc(name)}</div><div class="dose">${esc(dose)}</div>${note?`<div class="small mute">${esc(note)}</div>`:''}<div class="exf">${tag?`<span class="tag">${esc(tag)}</span>`:''}${id?`<button type="button" class="howbtn" data-how="${esc(id)}" data-nm="${esc(name)}">How to</button>`:''}${vid(name)}</div></div></li>`;
+const stepH=(n,t,sub)=>`<div class="step"><b class="num">${n}</b><div><h3>${t}</h3>${sub?`<p class="small mute">${sub}</p>`:''}</div></div>`;
+function heroHTML(){const g=G(),xp=computeXP(g),li=levelInfo(xp),s=streak(g),dip=dBetween(g.phaseStart,today())+1;
+  return `<div class="hero"><div class="lvl"><small>LV</small>${li.L}</div><div><b>${rankOf(li.L)}</b> · Phase ${g.phase}: ${PHASES[g.phase][0]}, day ${dip}<div class="xpbar"><i style="width:${Math.round(li.into/li.need*100)}%"></i></div><div class="small mute">${li.into} / ${li.need} XP to level ${li.L+1} · streak ${s.st} day${s.st===1?'':'s'}${s.sh?` · ${s.sh} shield${s.sh>1?'s':''}`:''}</div></div></div>`}
+function planHTML(){
+  const g=G(),t=today(),day=g.days[t]||{},A=areaStatus(),st=k=>A[k]?A[k].s:0,red=[],calm=[],reb=[];
+  for(const k in A){const v=A[k].s;if(v===3)red.push(k);else if(v===2)calm.push(k);else if(v===1)reb.push(k)}
+  let h='',n=1;
+  if(red.length){const why=new Set();for(const e of latestAll())if(isRed(e)){e.flags.forEach(f=>why.add(f.toLowerCase()));if(e.types.includes('Tingling / numb'))why.add('tingling or numbness');if(e.intensity>=8)why.add('pain 8/10 or more')}
+    if(why.has('numbness or weakness')&&why.has('tingling or numbness')){why.delete('numbness or weakness');why.delete('tingling or numbness');why.add('numbness, tingling or weakness')}
+    h+=`<div class="next"><div class="step" style="margin:0 0 6px"><b class="num" style="background:var(--p3)">!</b><h3 style="margin:0">Story quest: get checked</h3></div>
+    <p>You've logged <b>${[...why].join(', ')}</b> in: ${red.map(k=>esc(AREA_NAME[k])).join(', ')}. That needs hands-on testing. Take this page to the appointment.</p>
+    <div class="chips"><label><input type="checkbox" data-story="gp"${g.story.gp?' checked':''}>Saw a GP or physio (+100 XP)</label><label><input type="checkbox" data-story="bloods"${g.story.bloods?' checked':''}>Blood tests done (+50 XP)</label></div></div>`}
+  h+=`<div class="field" style="max-width:520px"><span>Training plan</span><div class="seg" role="group" aria-label="Training plan"><button type="button" data-mode="quest" aria-pressed="${g.mode!=='trainer'}">Rebuild Quest</button><button type="button" data-mode="trainer" aria-pressed="${g.mode==='trainer'}">Trainer's gym split</button></div>${g.mode==='trainer'?`<p class="small">Your trainer's Mon–Thu split with safety swaps: goblet box squat instead of barbell squat, shorter leg press, lying triceps extension instead of overhead, shoulder press held until checked. Daily base as warm-up, core and neck work added, walks Fri–Sat. <span class="tag">Pragmatic</span></p><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="clearedChk"${g.cleared?' checked':''} style="width:auto;min-height:0"> A GP or physio has examined me and cleared me for gym training</label>${g.cleared?'':'<p class="small mute">Until you tick this, exercises that load a flagged area are capped at a light dose.</p>'}`:''}</div>
+  <h2 style="margin-top:6px">Today's quest</h2>${stepH(n++,'Daily check','How does your body feel today, compared with usual?')}
+  <div class="check" role="group" aria-label="Daily check"><button type="button" data-z="green" aria-pressed="${day.check==='green'}">Green<br><span class="small">usual or better</span></button><button type="button" data-z="amber" aria-pressed="${day.check==='amber'}">Amber<br><span class="small">stiffer, pain 4–5</span></button><button type="button" data-z="red" aria-pressed="${day.check==='red'}">Red<br><span class="small">sharp, or 6+</span></button></div>`;
+  const locked=!day.check,plan=day.check==='red'?recoveryPlan():planFor(g,t),done=day.done||{};
+  if(locked)h+=`<p class="small"><b>Tap a check above to unlock today's exercises.</b></p>`;
+  if(day.check==='amber')h+=`<p class="small">Amber day: do one set less of each exercise, and stop any exercise that pushes pain above 3/10.</p>`;
+  const rh=[];if(g.phase>1&&day.check!=='red')for(const k of[...calm,...reb])if(LIB[k]){const ph=st(k)===2?1:2,L=LIB[k][ph],x=L[pd(t).getDay()%2?0:Math.min(1,L.length-1)],key='rehab:'+k;rh.push(exCard(key,LIB2EX[x[0]]||'',x[0],x[1],x[2],`${AREA_NAME[k]} · ${ph===1?'calm':'rebuild'}`,locked,done[key]))}
+  if(rh.length)h+=stepH(n++,'Rehab for your sore areas','Slow and controlled; pain 3/10 at most.')+`<ul class="exl">${rh.join('')}</ul>`;
+  const items=[],skipped=[];
+  for(const it of plan.items){const x=info(it.id),w=Math.max(0,...(AREAS_OF[it.id]||[]).map(st));let note='',tag=it.optional?'optional':'';
+    let dose=it.dose;
+    if(g.mode==='trainer'){if(w===3&&!g.cleared){dose='Light: 2 × 12, stop with 3+ reps left';note='Flagged area, not yet cleared by a GP: light weight, pain-free range. Stop if tingling or numbness starts or increases.'}else if(w===3)note='Flagged area: stop if tingling or numbness increases.';else if(w===2)note='Sore area: lighter load, pain ≤3/10.'}
+    else{if(g.phase>1&&w===3){skipped.push([x.name,'an area it loads needs checking first']);continue}
+    if(w===3)note='Flagged area: pain-free range only. Stop if tingling or numbness increases.';else if(w===2&&g.phase>1)note='Sore area: lighter load, pain ≤3/10.'}
+    if(it.id==='slider'||it.id==='ake')note=(note?note+' ':'')+(g.slr==='muscle'?'Muscle-type hamstring drill.':'Nerve-type hamstring drill: gentle glides, never a hard stretch.');
+    if(x.note&&g.mode==='trainer')note=(note?note+' ':'')+x.note;
+    items.push([Object.assign({},it,{dose}),x,note,tag])}
+  h+=stepH(n++,esc(plan.title),plan.recovery?'Red day: rest is the quest. Clearing it pays bonus XP.':`Phase ${g.phase}: ${PHASES[g.phase][1]}`);
+  h+=`<ul class="exl">${items.map(([it,x,note,tag])=>exCard(it.id,(EXD[it.id]||TQ[it.id])?it.id:'',x.name,it.dose,note,tag,locked,done[it.id])).join('')}</ul>`;
+  if(plan.held)skipped.push(['Shoulder press',plan.held.replace(/^Shoulder press: /,'')]);
+  if(skipped.length)h+=`<details class="small" style="margin-top:10px"><summary>Left out for now (${skipped.length})</summary><ul>${skipped.map(([a,b])=>`<li>${esc(a)}: ${esc(b)}</li>`).join('')}</ul></details>`;
+  const need=[...items.filter(([it])=>!it.optional).map(([it])=>it.id),...[...calm,...reb].filter(k=>LIB[k]&&g.phase>1&&day.check!=='red').map(k=>'rehab:'+k)];
+  const allDone=!locked&&need.every(id=>done[id])&&(!plan.minDone||items.filter(([it])=>done[it.id]).length>=plan.minDone);
+  h+=day.complete?`<p class="donebtn" style="text-align:center;font-weight:700;color:var(--ok)">Quest cleared today ✓</p>`:`<button type="button" class="pri donebtn" id="clearQ"${allDone?'':' disabled'}>${allDone?'Clear quest (+40 XP)':'Tick every exercise to clear the quest'}</button>`;
+  const tg=targets(),side=day.side||{};
+  h+=stepH(n++,'Side quests','+10 XP each, any day')+`<div class="chips">${SIDE.map(([k,l])=>`<label><input type="checkbox" data-side="${k}"${side[k]?' checked':''}>${esc(k==='protein'&&tg?`Hit ${Math.round(tg.p)} g protein`:l)}</label>`).join('')}</div>`;
+  if(g.phase===1)h+=`<div class="field" style="max-width:520px;margin-top:22px"><span>Your straight-leg raise test result</span><select id="slrSel"><option value="nerve"${g.slr==='nerve'?' selected':''}>Nerve-type: tingling, or pull changes with toes or chin</option><option value="muscle"${g.slr==='muscle'?' selected':''}>Muscle-type: just tight, nothing changes</option></select><button type="button" class="howbtn" data-how="slr" data-nm="Straight-leg raise test" style="margin-top:8px">How to do the test</button></div>`;
+  return h}
+function bossHTML(){const g=G();if(g.phase>=4)return`<div class="bossbox"><h3>Legend goals</h3><p class="small mute">No boss left. Long-term targets:</p><ul>${LEGEND.map(x=>`<li>• ${esc(x)}</li>`).join('')}</ul></div>`;
+  const B=BOSSES[g.phase],dip=dBetween(g.phaseStart,today()),tot=dBetween(g.start,today()),open=B.minDays?dip>=B.minDays:tot>=B.minTotal,c=g.crit[g.phase]||[],all=B.crit.every((_,i)=>c[i]);
+  return `<div class="bossbox"><h3>Phase ${g.phase} boss: ${esc(B.name)}</h3><p class="small mute">${open?'Unlocked: tick only what you can genuinely do.':`Locked until ${esc(B.lockText)} (${B.minDays?B.minDays-dip:B.minTotal-tot} days to go). You can still tick tests as you pass them.`}</p>
+   <ul>${B.crit.map((x,i)=>`<li><label><input type="checkbox" data-crit="${i}"${c[i]?' checked':''} style="width:auto;min-height:0"> ${esc(x)}</label></li>`).join('')}</ul>
+   <button type="button" class="pri" id="beatBoss"${open&&all?'':' disabled'}>Defeat the boss → Phase ${g.phase+1} (+500 XP)</button></div>`}
+
+const SIDE=[['sleep','Slept 7+ hours'],['protein','Hit your protein target'],['water','Drank 2.5–3 L water'],['breaks','Got up every 30–45 min of sitting or driving'],['creatine','Creatine 3–5 g (optional)']];
+const CI=[['slrL','Leg raise left (°)'],['slrR','Leg raise right (°)'],['toe','Toe reach (cm to floor)'],['sts','Sit-to-stand in 30 s'],['bdL','Bird dog hold L (s)'],['bdR','Bird dog hold R (s)'],['pNeck','Avg pain: neck'],['pBack','Avg pain: back'],['pSh','Avg pain: shoulders'],['wt','Weekly avg weight (kg)'],['waist','Waist (cm)'],['sleep','Avg sleep (h)']];
+function achievements(g){const L=levelInfo(computeXP(g)).L,days=Object.values(g.days),walks=days.filter(d=>(d.done||{}).walk).length;let best=0,run=0;const n=dBetween(g.start,today());for(let i=0;i<=n;i++){if((g.days[addD(g.start,i)]||{}).complete){run++;best=Math.max(best,run)}else if(i<n)run=0}
+ return[['First step','Clear your first quest',days.some(d=>d.complete)],['Wise warrior','Take the recovery quest on a red day',days.some(d=>d.complete&&d.complete.recovery)],['Scouted','See a GP before training hard',!!g.story.gp],['One week unbroken','7 quests in a row',best>=7],['Thirty days','30 in a row',best>=30],['The hundred','100 in a row',best>=100],['Measured','Complete a 4-week check-in',g.checkins.length>1],['Road worn','Log 50 walks',walks>=50],['Unlocked','Defeat the Phase 1 boss',g.bosses.length>=1],['Rebuilt','Defeat the Phase 2 boss',g.bosses.length>=2],['Forged','Defeat the Phase 3 boss',g.bosses.length>=3],['Iron body','Reach level 10',L>=10],['Steel body','Reach level 20',L>=20],['Titan','Reach level 30',L>=30]]}
+function extrasHTML(){const g=G(),a=achievements(g),last=g.checkins[g.checkins.length-1],due=last?addD(last.date,28):today(),isDue=due<=today();
+ return `<details style="margin-top:22px"><summary><b>Achievements (${a.filter(x=>x[2]).length}/${a.length})</b></summary><ul class="ach">${a.map(([n,d,got])=>`<li class="${got?'got':''}"><b>${esc(n)}</b><br><span class="small mute">${esc(d)}</span></li>`).join('')}</ul></details>
+ <details style="margin-top:8px"${isDue&&g.checkins.length===0?' open':''}><summary><b>${g.checkins.length?`4-week check-in${isDue?' · due now (+100 XP)':` · next on ${pd(due).toLocaleDateString([], {day:'numeric',month:'short'})}`}`:'Day-1 baseline check-in'}</b></summary>
+ <p class="small mute">Same time of day each time. How to do each test is in the Guide under "Day-1 tests".</p>
+ <div class="ci">${CI.map(([k,l])=>`<label class="field" style="margin:4px 0"><span style="font-size:13px">${l}</span><input type="number" inputmode="decimal" data-ci="${k}"></label>`).join('')}</div>
+ <button type="button" class="pri" id="ciSave" style="margin-top:8px">Save check-in</button>
+ ${g.checkins.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Measure</th>${g.checkins.map(c=>`<th>${esc(pd(c.date).toLocaleDateString([], {day:'numeric',month:'short'}))}</th>`).join('')}</tr></thead><tbody>${CI.map(([k,l])=>`<tr><td>${l}</td>${g.checkins.map(c=>`<td style="text-align:right">${c[k]!==undefined&&c[k]!==''?esc(c[k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</details>`}
+function drawPlan(){const g=G();$('#hero').innerHTML=heroHTML();$('#plan').innerHTML=planHTML();$('#boss').innerHTML=bossHTML()+extrasHTML();
+  const P=$('#plan'),t=today(),day=()=>g.days[t]||(g.days[t]={});
+  P.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const d=day(),first=!d.check;d.check=b.dataset.z;save();drawPlan();if(first)toast('+5 XP · check logged')});
+  P.querySelectorAll('[data-done]').forEach(c=>c.onchange=()=>{const d=day();(d.done=d.done||{})[c.dataset.done]=c.checked;save();const y=scrollY;drawPlan();scrollTo(0,y);if(c.checked)toast('+5 XP')});
+  P.querySelectorAll('[data-story]').forEach(c=>c.onchange=()=>{g.story[c.dataset.story]=c.checked;save();drawPlan();if(c.checked)toast(c.dataset.story==='gp'?'+100 XP · story quest done':'+50 XP')});
+  document.querySelectorAll('#training [data-how]').forEach(b=>b.onclick=()=>howTo(b.dataset.how,b.dataset.nm));
+  const cq=$('#clearQ');if(cq)cq.onclick=()=>{day().complete={recovery:day().check==='red'};save();drawPlan();toast(day().check==='red'?'+60 XP · recovery quest cleared':'+40 XP · quest cleared')};
+  P.querySelectorAll('[data-side]').forEach(c=>c.onchange=()=>{const d=day();(d.side=d.side||{})[c.dataset.side]=c.checked;save();const y=scrollY;drawPlan();scrollTo(0,y);if(c.checked)toast('+10 XP')});
+  const cs=$('#ciSave');if(cs)cs.onclick=()=>{const c={date:t};let any=false;document.querySelectorAll('[data-ci]').forEach(i=>{if(i.value!==''){c[i.dataset.ci]=i.value;any=true}});if(!any){toast('Enter at least one measure');return}g.checkins.push(c);save();drawPlan();toast(g.checkins.length>1?'+100 XP · check-in saved':'Baseline saved')};
+  P.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{g.mode=b.dataset.mode;save();drawPlan()});
+  const cc=$('#clearedChk');if(cc)cc.onchange=()=>{g.cleared=cc.checked;save();drawPlan()};
+  const ss=$('#slrSel');if(ss)ss.onchange=()=>{g.slr=ss.value;save();drawPlan()};
+  $('#boss').querySelectorAll('[data-crit]').forEach(c=>c.onchange=()=>{(g.crit[g.phase]=g.crit[g.phase]||[])[+c.dataset.crit]=c.checked;save();drawPlan()});
+  const bb=$('#beatBoss');if(bb)bb.onclick=()=>{g.bosses.push({phase:g.phase,date:t});g.phase++;g.phaseStart=t;save();drawPlan();toast(`Boss defeated · Phase ${g.phase}: ${PHASES[g.phase][0]}`)};
+}
+function render(){
+  paint();
+  const es=[...state.entries].sort((a,b)=>b.ts-a.ts);
+  $('#log').innerHTML=es.length?es.map(e=>`<li><span class="dot" style="background:#${heat(e.intensity,isRed(e)).toString(16).padStart(6,'0')}">${e.intensity}</span><div><b>${esc(e.label)}</b> <span class="small mute">${esc(new Date(e.ts).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))}${e.edited?' · edited':''}</span><div class="small">${esc([...e.types,...e.when].join(' · '))}${e.sound?` · ${esc(e.sound.toLowerCase())}${e.soundPain?' (painful)':' (no pain)'}${e.popAngle?` at ${e.popAngle.deg}°`:''}`:''}${e.pt?' · exact spot pinned':''}${e.angle?` · pain from ${e.angle.deg}° ${esc(e.angle.name.toLowerCase())}`:''}${e.flags.length?` · <b>flag: ${esc(e.flags.join(', '))}</b>`:''}</div>${e.note?`<div class="small mute">${esc(e.note)}</div>`:''}</div><span style="display:flex;flex-direction:column;gap:6px"><button type="button" data-ed="${esc(e.id)}">Edit</button><button type="button" data-del="${esc(e.id)}" aria-label="Delete entry">Delete</button></span></li>`).join(''):'<li><span></span><span class="mute">No entries yet. Tap the body to log your first one.</span></li>';
+  $('#log').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>startEdit(b.dataset.ed));
+  $('#log').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(editing===b.dataset.del)endEdit();state.deleted=[...(state.deleted||[]),b.dataset.del];state.entries=state.entries.filter(e=>e.id!==b.dataset.del);save();render()});
+  const g={};for(const e of[...state.entries].sort((a,b)=>a.ts-b.ts))(g[e.label]=g[e.label]||[]).push(e.intensity);
+  $('#trend').innerHTML=Object.keys(g).length?Object.entries(g).map(([k,v])=>`<li><span>${esc(k)}</span><span style="white-space:nowrap">${v.length>1?`${v[0]} → ${v[v.length-1]}`:v[0]} <span class="mute small">(${v.length})</span></span></li>`).join(''):'<li class="mute">Trends appear after your first entries.</li>';
+  drawPlan();metrics();diet();recipes();
+  if(window.BRM)BRM.render();
+}
+function metrics(){
+  const m=state.metrics,h=+m.h,w=+m.w,wa=+m.wa;$('#mh').value=m.h||'';$('#mw').value=m.w||'';$('#mwa').value=m.wa||'';
+  let o='';
+  if(h&&w){const b=w/((h/100)**2);o+=`<div class="card"><div class="small mute">BMI</div><div class="big">${b.toFixed(1)}</div><p class="small">WHO bands: under 18.5 low, 25+ overweight, 30+ obese. For Asian populations WHO suggests action from 23 and 27.5. BMI cannot tell muscle from fat. <span class="tag">Likely</span></p></div>`}
+  if(h&&wa){const r=wa/h;o+=`<div class="card"><div class="small mute">Waist ÷ height</div><div class="big">${r.toFixed(2)}</div><p class="small">Below 0.5 is the common healthy target; 0.5 and above flags higher health risk. Better than BMI for one person. <span class="tag">Likely</span></p></div>`}
+  $('#res').innerHTML=o||'<p class="small mute">Results appear here.</p>';
+}
+['#mh','#mw','#mwa'].forEach((id,i)=>$(id).addEventListener('change',()=>{state.metrics[['h','w','wa'][i]]=$(id).value;save();metrics();diet();dayTot()}));
+$('#copyBk').onclick=async()=>{const t=JSON.stringify(state);$('#bk').value=t;try{await navigator.clipboard.writeText(t);$('#copyBk').textContent='Copied'}catch(e){$('#bk').select()}};
+$('#fileBk').onclick=()=>{const b=new Blob([JSON.stringify(state)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`body-rebuild-backup-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const s=JSON.parse(await f.text());if(!Array.isArray(s.entries))throw 0;state=merge(s,state);save();render();drawPlan();toast(`Loaded · ${state.entries.length} entries`)}catch(err){toast('Not a valid backup file')}e.target.value=''};
+$('#restoreBk').onclick=()=>{try{const s=JSON.parse($('#bk').value);if(!Array.isArray(s.entries))throw 0;state=Object.assign({entries:[],metrics:{},level:'new'},s);save();render();$('#restoreBk').textContent='Restored'}catch(e){$('#restoreBk').textContent='Not a valid backup'}};
+
+/* ---------- diet ---------- */
+function diet(){
+  const d=state.diet||(state.diet={}),m=state.metrics,h=+m.h,w=+m.w,a=+d.age;
+  $('#dAge').value=d.age||'';$('#dSex').value=d.sex||'';$('#dAct').value=d.act||'light';$('#dGoal').value=d.goal||'lose';
+  if(!(h&&w&&a&&d.sex)){$('#dietOut').innerHTML='<p class="small mute">Enter height and weight in Body numbers, plus age and sex here, to see your numbers.</p>';return}
+  const rmr=10*w+6.25*h-5*a+(d.sex==='m'?5:-161),tdee=rmr*{sit:1.2,light:1.375,mod:1.55,high:1.725}[d.act||'light'];
+  const goal=d.goal||'lose';let kcal=tdee,line='';
+  if(goal==='lose'){const def=Math.min(500,tdee*.2);kcal=tdee-def;line=`About ${Math.round(def)} kcal under maintenance: roughly ${(def*7/7700).toFixed(2)} kg of fat a week (${(def*7/7700/w*100).toFixed(1)}% of body weight).`}
+  else if(goal==='gain'){kcal=tdee+250;line='About 250 kcal over maintenance: slow gain, mostly muscle if you train hard.'}
+  else line='Maintenance: weight stays steady while strength goes up.';
+  const r50=x=>Math.round(x/50)*50,p=Math.round(w*(goal==='lose'?2:1.6)),f=Math.round(kcal*.27/9),c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
+  $('#dietOut').innerHTML=`<div class="mac">
+   <div class="card"><div class="small mute">Calories / day</div><div class="big">${r50(kcal)}</div></div>
+   <div class="card"><div class="small mute">Protein</div><div class="big">${p} g</div></div>
+   <div class="card"><div class="small mute">Fat</div><div class="big">${f} g</div></div>
+   <div class="card"><div class="small mute">Carbs</div><div class="big">${c} g</div></div></div>
+   <p class="small">Maintenance estimate ${r50(tdee)} kcal (Mifflin-St Jeor, the most reliable simple formula, but often off by 10%). ${line} Protein: ${goal==='lose'?'2 g/kg, a little higher while dieting to protect muscle':'1.6 g/kg, the level above which extra protein stopped adding muscle in the biggest review'}. <span class="tag">Likely</span></p>
+   <p class="small"><b>Adjust after 2–3 weeks:</b> weigh yourself 3 mornings a week and use the average. If the trend isn't moving the way you want, change calories by 150–200. The formula is a starting guess; the scale is the truth. <span class="tag">Pragmatic</span></p>
+   <h3>Sample day (~${p} g protein)</h3>
+   <table class="stack"><thead><tr><th>Meal</th><th>Example</th><th>Protein target</th></tr></thead><tbody>
+    <tr><td>Breakfast</td><td>Eggs, oats or toast, fruit</td><td>${Math.round(p*.25)} g</td></tr>
+    <tr><td>Lunch</td><td>Rice or bread, chicken / meat / fish / paneer, big serve of vegetables</td><td>${Math.round(p*.3)} g</td></tr>
+    <tr><td>Snack</td><td>Greek yoghurt or milk, fruit, a handful of nuts</td><td>${Math.round(p*.15)} g</td></tr>
+    <tr><td>Dinner</td><td>Dal or curry with meat or fish, rice, vegetables or salad</td><td>${Math.round(p*.3)} g</td></tr></tbody></table>
+   <p class="small mute">Use the protein table below to build each meal to its target. Rice, oats and bread portions are where calories move up or down.</p>`;
+}
+[['#dAge','age'],['#dSex','sex'],['#dAct','act'],['#dGoal','goal']].forEach(([id,k])=>$(id).addEventListener('change',()=>{(state.diet=state.diet||{})[k]=$(id).value;save();diet();dayTot()}));
+
+/* ---------- recipes ---------- */
+const REC=JSON.parse(document.getElementById('recipeData').textContent);
+const SLOTS=[['breakfast','Breakfast'],['lunch','Lunch'],['snack','Snack'],['dinner','Dinner']];
+function targets(){const d=state.diet||{},m=state.metrics,h=+m.h,w=+m.w,a=+d.age;if(!(h&&w&&a&&d.sex))return null;
+  const t=(10*w+6.25*h-5*a+(d.sex==='m'?5:-161))*{sit:1.2,light:1.375,mod:1.55,high:1.725}[d.act||'light'],g=d.goal||'lose';
+  return{kcal:g==='lose'?t-Math.min(500,t*.2):g==='gain'?t+250:t,p:w*(g==='lose'?2:1.6)}}
+function recipes(){
+  const pick=state.picks||(state.picks={});
+  $('#picker').innerHTML=SLOTS.map(([k,l])=>`<label class="field"><span>${l}</span><select data-slot="${k}"><option value="">None</option>${REC.map((r,i)=>r.slot===k?`<option value="${i}"${String(pick[k])===String(i)?' selected':''}>${esc(r.name)}</option>`:'').join('')}</select></label>`).join('');
+  $('#picker').querySelectorAll('select').forEach(sel=>sel.onchange=()=>{pick[sel.dataset.slot]=sel.value;save();dayTot()});
+  $('#rlist').innerHTML=REC.map(r=>`<article class="rc"><span class="tag">${esc(r.slot)}</span> <span class="small mute">${r.mins} min · ${r.serves>1?`makes ${r.serves}`:'1 serve'}</span><h3>${esc(r.name)}</h3><p class="small"><b>Per serve:</b> ${r.kcal} kcal · ${r.p} g protein · ${r.f} g fat · ${r.c} g carbs</p><details><summary>Ingredients and method</summary><ul>${r.ing.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details></article>`).join('');
+  dayTot();
+}
+function dayTot(){const pick=state.picks||{},t=targets();let k=0,p=0,f=0,c=0;
+  for(const[s]of SLOTS){const r=REC[pick[s]];if(r&&pick[s]!==''){k+=r.kcal;p+=r.p;f+=r.f;c+=r.c}}
+  const row=(l,v,tg,u)=>`<div><b>${l}:</b> ${Math.round(v)}${u}${tg?` of ${Math.round(tg)}${u}`:''}<div class="bar"><i style="width:${tg?Math.min(100,v/tg*100):0}%;background:${tg&&v>tg*1.05?'var(--p2)':'var(--ok)'}"></i></div></div>`;
+  $('#dayTot').innerHTML=`<div class="tots">${row('Calories',k,t&&t.kcal,' kcal')}${row('Protein',p,t&&t.p,' g')}</div>`+(t?`<p class="small">${k<t.kcal-150?`Room for about ${Math.round((t.kcal-k)/50)*50} kcal more: a bigger rice serve, a piece of fruit, or a glass of milk.`:k>t.kcal+150?'Over target: shrink the rice or bread portions first, keep the protein.':'This day fits your target.'} ${p<t.p-10?`Protein is ${Math.round(t.p-p)} g short: add a yoghurt, a tin of tuna or 2 eggs.`:''}</p>`:'<p class="small mute">Fill in the Diet plan above to see your targets.</p>')}
+
+/* ---------- saving: private account storage if available, else this browser ---------- */
+let ref=null,loaded=false,writing=false,pending=false;
+const stamp=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const setStore=t=>$('#store').textContent=t;
+function save(){state.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(state));setStore(`Saved on this phone at ${stamp()} · ${state.entries.length} entries`)}catch(e){setStore('Could not save on this phone. Storage may be full or blocked.')}}
+async function push(){if(!ref||!loaded){pending=true;return}if(writing){pending=true;return}writing=true;
+  try{await ref.set(JSON.parse(JSON.stringify(state)));setStore(`Saved to your account at ${stamp()} · ${state.entries.length} entries`)}
+  catch(e){setStore('Account save failed ('+String(e&&e.message||e).slice(0,80)+'). Kept on this device; use Copy backup.')}
+  writing=false;if(pending){pending=false;push()}}
+const unwrap=r=>{if(!r)return null;if(typeof r.data==='function')r=r.data();else if(r.data&&typeof r.data==='object')r=r.data;return r&&Array.isArray(r.entries)?r:null};
+function merge(a,b){const del=new Set([...(a.deleted||[]),...(b.deleted||[])]);const m=new Map();const v=e=>e.edited||e.ts||0;for(const e of[...a.entries,...b.entries])if(!del.has(e.id)&&(!m.has(e.id)||v(e)>=v(m.get(e.id))))m.set(e.id,e);
+  const mm=new Map();for(const x of[...(a.measures||[]),...(b.measures||[])])if(!del.has(x.id)&&(!mm.has(x.id)||v(x)>=v(mm.get(x.id))))mm.set(x.id,x);
+  const newer=(a.updated||0)>=(b.updated||0)?a:b;return{measures:[...mm.values()].sort((x,y)=>x.date.localeCompare(y.date)),entries:[...m.values()].sort((x,y)=>x.ts-y.ts),deleted:[...del].slice(-500),metrics:newer.metrics||{},diet:newer.diet||a.diet||b.diet||{},picks:newer.picks||a.picks||b.picks||{},game:newer.game||a.game||b.game,level:newer.level||'new',updated:Math.max(a.updated||0,b.updated||0)}}
+setStore('Saved on this phone. Back up weekly: Log → Backup and restore.');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const giveUp=0;
+(async()=>{try{if(!window.claude||!claude.use)return;const[db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;
+  const r=db.collection('data/users/'+id).doc('bodychart');
+  let got=null;for(let k=0;k<2&&!got;k++){try{got=await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timed out')),10000))])}catch(e){if(k)throw e}}
+  const v=unwrap(got);ref=r;clearTimeout(giveUp);
+  state=v?merge(v,state):state;loaded=true;try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+  render();setStore(`Loaded from your account · ${state.entries.length} entries`);
+  if(!v||state.entries.length!==v.entries.length||pending){pending=false;push()}
+}catch(e){clearTimeout(giveUp);setStore('Could not reach account storage ('+String(e&&e.message||e).slice(0,80)+'). Saving on this device only.')}})();
+
+window.BR={get state(){return state},save,toast,today,refresh(){metrics();diet()}};
+render();init3d();
+{const GROUPS={body:['body'],training:['training'],measure:['measure'],numbers:['numbers','diet','recipes'],logs:['logs'],guide:['guide','hair','flags','methods','sources']};
+ const secOf={};for(const g in GROUPS)for(const id of GROUPS[g])secOf[id]=g;
+ document.body.classList.add('app');
+ const show=()=>{const h=location.hash.slice(1),g=secOf[h]||'body';
+   document.querySelectorAll('body>section.band').forEach(s=>s.classList.toggle('on',GROUPS[g].includes(s.id)||(!s.id&&g==='guide')));
+   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+g));
+   if(matchMedia('(max-width:900px)').matches){const el=document.getElementById(h);(GROUPS[h]?window.scrollTo(0,0):el&&el.scrollIntoView())}};
+ addEventListener('hashchange',show);show();
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+}
+</script>
+<script src="measure.js"></script>
+</body>
+</html>
