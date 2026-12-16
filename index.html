@@ -53,7 +53,7 @@ input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border
 <style>
 .top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
 .stage{position:relative;height:clamp(440px,70vh,640px);background:var(--panel);border-radius:18px;overflow:hidden}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .tools{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px}
 .tools button{background:var(--bg)}
 .legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px;font-size:13px}
@@ -149,7 +149,7 @@ nav.tabs{display:none}
   <h1>Body pain chart</h1>
   <ol class="start"><li><a href="#body">Log where it hurts</a></li><li><a href="#training">Clear today's quest</a></li><li><a href="#numbers">Eat to your plan</a></li></ol>
   <p class="small"><a href="#guide">Read the guide first: GP checklist, pain rules, day-1 tests</a></p>
-  <p class="mute">Drag the body to turn it. Tap exactly where it hurts to drop a pin. Use the sliders to move that joint and mark the angle where pain starts.</p>
+  <p class="mute">Drag sideways to turn the body. Pinch with two fingers to zoom, double-tap to zoom in on a spot. Tap exactly where it hurts to drop a pin. Use the sliders to move that joint and mark the angle where pain starts.</p>
   <div class="top">
     <div class="stage" id="stage">
       <div class="loading" id="loading">Loading 3D body…</div>
@@ -163,6 +163,7 @@ nav.tabs{display:none}
     </div>
     <div class="field" style="grid-column:1/-1;margin:-8px 0 0"><span>Or pick an area from a list</span><select id="pickList"><option value="">Choose an area…</option></select></div>
     <div class="field" style="grid-column:1/-1;margin:-8px 0 0"><span>Skin tone of the body</span><select id="tone"><option value="light">Light</option><option value="medium">Medium</option><option value="dark">Dark</option></select></div>
+    <div class="save" style="grid-column:1/-1;margin:-4px 0 0"><button type="button" class="pri" data-pdf="dl">Download pain chart (PDF)</button><button type="button" data-pdf="share" hidden>Share PDF</button></div>
     <div class="card" id="panel">
       <div id="selHead"><h2>Tap a body area</h2><p class="mute">Front and back of the same part are different areas: tap the back of the thigh for hamstrings, the front for quads.</p></div>
       <form id="form" hidden>
@@ -264,7 +265,7 @@ nav.tabs{display:none}
 </div></section>
 
 <section class="band" id="logs" style="background:var(--panel)"><div class="wrap two">
-  <div><h2>Pain log</h2><p class="small mute" id="store">Saving: checking…</p><ul class="log" id="log"></ul></div>
+  <div><h2>Pain log</h2><p class="small mute" id="store">Saving: checking…</p><div class="save" style="margin:0 0 10px"><button type="button" class="pri" data-pdf="dl">Download pain chart (PDF)</button><button type="button" data-pdf="share" hidden>Share PDF</button></div><ul class="log" id="log"></ul></div>
   <div><h2>Trend by area</h2><p class="small mute">First entry → latest. Falling numbers mean the plan is working.</p><ul class="trend" id="trend"></ul>
     <details style="margin-top:18px"><summary>Backup and restore</summary>
       <p class="small mute">Copy your log as text, or paste a backup to restore it.</p>
@@ -481,11 +482,27 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>turnTo(+b.data
 $('#zin').onclick=()=>{camDist=Math.max(1.2,camDist-.5);focusSel();place()};$('#zout').onclick=()=>{camDist=Math.min(6,camDist+.5);place()};
 $('#tone').value=state.skin||'medium';$('#tone').onchange=e=>{state.skin=e.target.value;save();if(BODY)BODY.setTone(state.skin)};
 $('#resetPose').onclick=()=>{for(const k in piv)piv[k].rotation.set(0,0,0);dirty=true;if(sel)showMovers()};
-let down=null;
-cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,moved:0};});
-cv.addEventListener('pointermove',e=>{if(!down||!root)return;const dx=e.clientX-down.x;down.moved+=Math.abs(dx);down.x=e.clientX;root.rotation.y+=dx*.012;dirty=true});
-cv.addEventListener('pointerup',e=>{if(down&&down.moved<6)pickAt(e);down=null});
-cv.addEventListener('pointerleave',()=>down=null);cv.addEventListener('pointercancel',()=>down=null);
+/* touch: 1 finger = turn (sideways) / move up-down when zoomed (else scrolls the page); 2 fingers = pinch zoom + move up-down; double-tap = zoom in there / back out; mouse wheel = zoom */
+let down=null,pinch=null,lastTap=null;const pts=new Map();
+const zoomTo=d=>{camDist=Math.min(6,Math.max(1.2,d));place()};
+const panBy=dy=>{const h=stage.clientHeight||600;focusY=Math.min(1.8,Math.max(.05,focusY+dy/h*camDist*.55));place()};
+const twoPts=()=>{const [a,b]=[...pts.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,y:(a.y+b.y)/2}};
+cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:0};
+  else if(pts.size===2){const t=twoPts();pinch={d0:t.d,c0:camDist,y:t.y};if(down)down.moved=99}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!root)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size>=2){const t=twoPts();zoomTo(pinch.c0*pinch.d0/t.d);panBy(t.y-pinch.y);pinch.y=t.y;return}
+  if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.moved+=Math.abs(dx)+Math.abs(dy);down.x=e.clientX;down.y=e.clientY;
+  if(Math.abs(dx)>=Math.abs(dy)*.6){root.rotation.y+=dx*.012;dirty=true}
+  else if(camDist<4.2)panBy(dy);else window.scrollBy(0,-dy)});
+const endPt=e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+  if(e.type==='pointerup'&&was===1&&down&&down.moved<8){const now=Date.now();
+    if(lastTap&&now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<30){lastTap=null;
+      if(camDist<3.4){zoomTo(4.4)}else{const r=cv.getBoundingClientRect();focusY=Math.min(1.8,Math.max(.05,.92+(.5-(e.clientY-r.top)/r.height)*1.9));zoomTo(2)}return}
+    lastTap={t:now,x:e.clientX,y:e.clientY};pickAt(e)}
+  if(!pts.size)down=null};
+cv.addEventListener('pointerup',endPt);cv.addEventListener('pointercancel',endPt);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(camDist*Math.exp(e.deltaY*.0015))},{passive:false});
 function pickAt(e){if(!R)return;const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);
   if(BODY){root.updateMatrixWorld(true);const h=BODY.hit(rc);if(!h)return;const m=meshBy[h.key+h.side];if(!m)return;
     if(sel&&sel.mesh===m&&sel.face===h.face){sel.pt=h.pt;sel.sv=h.sv;sel.loc=h.sv;setPend();$('#pinMsg').textContent='Pin moved. Tap again to adjust it.';return}
@@ -844,7 +861,22 @@ const giveUp=0;
   if(!v||state.entries.length!==v.entries.length||pending){pending=false;push()}
 }catch(e){clearTimeout(giveUp);setStore('Could not reach account storage ('+String(e&&e.message||e).slice(0,80)+'). Saving on this device only.')}})();
 
-window.BR={get state(){return state},save,toast,today,refresh(){metrics();diet()}};
+async function snapViews(){if(!R)return[];
+  const keep={ry:root.rotation.y,cd:camDist,fy:focusY,rot:Object.fromEntries(Object.entries(piv).map(([k,g])=>[k,g.rotation.clone()]))};
+  for(const k in piv)piv[k].rotation.set(0,0,0);if(pend)pend.visible=false;if(BODY)BODY.highlight(null);
+  const PW=480,PH=800;R.setSize(PW,PH,false);cam.aspect=PW/PH;cam.updateProjectionMatrix();camDist=4.4;focusY=.92;place();
+  if(BODY&&BODY.skin())for(const p of pins)if(p.userData.loc)p.position.copy(BODY.posOf(p.userData.loc));
+  const out=[];
+  for(const [deg,label] of [[0,'Front'],[180,'Back']]){root.rotation.y=deg*Math.PI/180;R.render(scene,cam);
+    const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.drawImage(cv,0,0,PW,PH);
+    const b=atob(c.toDataURL('image/jpeg',.88).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);out.push({jpeg:u,w:PW,h:PH,label})}
+  root.rotation.y=keep.ry;camDist=keep.cd;focusY=keep.fy;for(const k in keep.rot)piv[k].rotation.copy(keep.rot[k]);if(pend)pend.visible=true;
+  if(BODY)BODY.highlight(sel&&sel.mesh?sel.key+sel.side:null);size();dirty=true;return out}
+document.querySelectorAll('[data-pdf]').forEach(b=>{if(b.dataset.pdf==='share'&&navigator.canShare)b.hidden=false;
+  b.onclick=async()=>{if(!window.BRPDF){toast('PDF maker did not load.');return}b.disabled=true;try{await BRPDF.run(b.dataset.pdf==='share')}catch(e){console.error(e);toast('Could not make the PDF: '+e.message)}b.disabled=false}});
+window.BR={get state(){return state},save,toast,today,refresh(){metrics();diet()},
+  async pdfCtx(){return{entries:state.entries,latest:latestAll(),isRed,heat,base:BASE,when:new Date().toLocaleString([],{dateStyle:'long',timeStyle:'short'}),
+    date:(ts,t)=>new Date(ts).toLocaleString([],t?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'}),dur:v=>{const o=[...$('#dur').options].find(o=>o.value===v);return o?o.textContent.toLowerCase():v},pics:await snapViews()}}};
 render();init3d();
 {const GROUPS={body:['body'],training:['training'],measure:['measure'],numbers:['numbers','diet','recipes'],logs:['logs'],guide:['guide','hair','flags','methods','sources']};
  const secOf={};for(const g in GROUPS)for(const id of GROUPS[g])secOf[id]=g;
@@ -858,5 +890,6 @@ render();init3d();
 }
 </script>
 <script src="measure.js"></script>
+<script src="painpdf.js"></script>
 </body>
 </html>
