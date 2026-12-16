@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse;margin:8px 0 24px}th,td{text-align:lef
 .num{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;flex:none}
 .exl{list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .ex{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
-.ex input{width:24px;height:24px;min-height:0;margin:2px 0 0;accent-color:var(--ok)}.ex:has(input:checked){opacity:.5}
+.ex input{width:30px;height:30px;min-height:0;margin:0;accent-color:var(--ok)}.ex{cursor:pointer}.ex:has(input:checked){opacity:.5}
 .exn{font-weight:600}.dose{font-size:17px;font-weight:700;margin:2px 0}.exf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
 .lvl{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:24px;line-height:1}.lvl small{font-size:11px;font-weight:600}
@@ -116,7 +116,7 @@ table{width:100%;border-collapse:collapse;margin:8px 0 24px}th,td{text-align:lef
 .chips2{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .check{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}.check button{font-weight:700}
 .check button[aria-pressed=true][data-z=green]{background:var(--ok);color:#fff;border-color:var(--ok)}.check button[aria-pressed=true][data-z=amber]{background:var(--p2);color:#16181d;border-color:var(--p2)}.check button[aria-pressed=true][data-z=red]{background:var(--p3);color:#fff;border-color:var(--p3)}
-.ex input:disabled{opacity:.35}
+.ex input:disabled{opacity:.35;pointer-events:none}
 .howbtn{min-height:34px;padding:0 12px;font-size:14px;font-weight:600}
 .donebtn{width:100%;margin-top:14px;min-height:52px;font-size:17px}
 .bossbox{border:2px solid var(--ink);border-radius:16px;padding:16px;margin-top:28px}.bossbox li{list-style:none;margin:6px 0}.bossbox ul{padding:0}
@@ -711,7 +711,7 @@ function planHTML(){
   <h2 style="margin-top:6px">Today's quest</h2>${stepH(n++,'Daily check','How does your body feel today, compared with usual?')}
   <div class="check" role="group" aria-label="Daily check"><button type="button" data-z="green" aria-pressed="${day.check==='green'}">Green<br><span class="small">usual or better</span></button><button type="button" data-z="amber" aria-pressed="${day.check==='amber'}">Amber<br><span class="small">stiffer, pain 4–5</span></button><button type="button" data-z="red" aria-pressed="${day.check==='red'}">Red<br><span class="small">sharp, or 6+</span></button></div>`;
   const locked=!day.check,plan=day.check==='red'?recoveryPlan():planFor(g,t),done=day.done||{};
-  if(locked)h+=`<p class="small"><b>Tap a check above to unlock today's exercises.</b></p>`;
+  if(locked)h+=`<p class="small" style="color:var(--warn,#ec8a3b)"><b>Tap Green, Amber or Red above to unlock today's tick boxes.</b></p>`;
   if(day.check==='amber')h+=`<p class="small">Amber day: do one set less of each exercise, and stop any exercise that pushes pain above 3/10.</p>`;
   const rh=[];if(g.phase>1&&day.check!=='red')for(const k of[...calm,...reb])if(LIB[k]){const ph=st(k)===2?1:2,L=LIB[k][ph],x=L[pd(t).getDay()%2?0:Math.min(1,L.length-1)],key='rehab:'+k;rh.push(exCard(key,LIB2EX[x[0]]||'',x[0],x[1],x[2],`${AREA_NAME[k]} · ${ph===1?'calm':'rebuild'}`,locked,done[key]))}
   if(rh.length)h+=stepH(n++,'Rehab for your sore areas','Slow and controlled; pain 3/10 at most.')+`<ul class="exl">${rh.join('')}</ul>`;
@@ -756,6 +756,9 @@ function drawPlan(){const g=G();$('#hero').innerHTML=heroHTML();$('#plan').inner
   const P=$('#plan'),t=today(),day=()=>g.days[t]||(g.days[t]={});
   P.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const d=day(),first=!d.check;d.check=b.dataset.z;save();drawPlan();if(first)toast('+5 XP · check logged')});
   P.querySelectorAll('[data-done]').forEach(c=>c.onchange=()=>{const d=day();(d.done=d.done||{})[c.dataset.done]=c.checked;save();const y=scrollY;drawPlan();scrollTo(0,y);if(c.checked)toast('+5 XP')});
+  P.querySelectorAll('li.ex').forEach(li=>li.onclick=e=>{if(e.target.closest('button,a,input,summary,details'))return;const c=li.querySelector('[data-done]');if(!c)return;
+    if(c.disabled){toast('First tap Green, Amber or Red in the daily check.');const ck=P.querySelector('.check');if(ck)ck.scrollIntoView({block:'center',behavior:'smooth'});return}
+    c.checked=!c.checked;c.dispatchEvent(new Event('change'))});
   P.querySelectorAll('[data-story]').forEach(c=>c.onchange=()=>{g.story[c.dataset.story]=c.checked;save();drawPlan();if(c.checked)toast(c.dataset.story==='gp'?'+100 XP · story quest done':'+50 XP')});
   document.querySelectorAll('#training [data-how]').forEach(b=>b.onclick=()=>howTo(b.dataset.how,b.dataset.nm));
   const cq=$('#clearQ');if(cq)cq.onclick=()=>{day().complete={recovery:day().check==='red'};save();drawPlan();toast(day().check==='red'?'+60 XP · recovery quest cleared':'+40 XP · quest cleared')};
