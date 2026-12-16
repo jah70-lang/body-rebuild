@@ -162,6 +162,7 @@ nav.tabs{display:none}
       <div class="legend"><span><i style="background:#2563eb;border-radius:50%"></i>Spot being marked</span><span><i style="background:#7c3aed;transform:rotate(45deg) scale(.8)"></i>Joint sound</span><span><i style="background:#cfd3d8"></i>No pain logged</span><span><i style="background:var(--p1)"></i>1–3</span><span><i style="background:var(--p2)"></i>4–6</span><span><i style="background:var(--p3)"></i>7–10 / red flag</span></div>
     </div>
     <div class="field" style="grid-column:1/-1;margin:-8px 0 0"><span>Or pick an area from a list</span><select id="pickList"><option value="">Choose an area…</option></select></div>
+    <div class="field" style="grid-column:1/-1;margin:-8px 0 0"><span>Skin tone of the body</span><select id="tone"><option value="light">Light</option><option value="medium">Medium</option><option value="dark">Dark</option></select></div>
     <div class="card" id="panel">
       <div id="selHead"><h2>Tap a body area</h2><p class="mute">Front and back of the same part are different areas: tap the back of the thigh for hamstrings, the front for quads.</p></div>
       <form id="form" hidden>
@@ -409,6 +410,7 @@ nav.tabs{display:none}
 <nav class="tabs" aria-label="Sections"><a href="#body">Body</a><a href="#training">Train</a><a href="#measure">Measure</a><a href="#numbers">Food</a><a href="#logs">Log</a><a href="#guide">More</a></nav>
 <script id="recipeData" type="application/json">[{"slot": "breakfast", "name": "Veggie egg scramble on toast", "serves": 1, "mins": 15, "ing": ["3 eggs", "2 handfuls spinach", "1 small tomato, chopped", "¼ onion, chopped", "1 tsp oil", "2 slices wholemeal bread"], "steps": ["Heat oil in a pan on medium. Soften onion 2 min.", "Add tomato and spinach, stir until spinach wilts.", "Beat eggs with salt, pepper and a pinch of turmeric or chilli; pour in.", "Stir gently until just set. Serve on toast."], "kcal": 480, "p": 29, "f": 22, "c": 39}, {"slot": "breakfast", "name": "Protein overnight oats", "serves": 1, "mins": 5, "ing": ["½ cup rolled oats", "150 g plain Greek yoghurt (low fat)", "150 ml skim milk", "1 cup frozen berries"], "steps": ["Mix oats, yoghurt and milk in a jar or container.", "Top with frozen berries; they thaw overnight.", "Refrigerate overnight. Eat cold. Keeps 2 days, so make two at once."], "kcal": 400, "p": 26, "f": 5, "c": 55}, {"slot": "breakfast", "name": "Banana peanut porridge", "serves": 1, "mins": 8, "ing": ["½ cup rolled oats", "250 ml skim milk", "1 banana, sliced", "1 tbsp peanut butter"], "steps": ["Simmer oats and milk 4–5 min, stirring, until thick (or microwave 2–3 min).", "Stir in half the banana.", "Top with the rest of the banana and peanut butter."], "kcal": 470, "p": 20, "f": 12, "c": 72}, {"slot": "lunch", "name": "Chicken rice bowl (meal prep)", "serves": 4, "mins": 30, "ing": ["600 g chicken breast for 4 (150 g each)", "800 g cooked rice for 4 (about 1⅓ cups dry)", "600 g frozen mixed vegetables for 4", "4 tsp oil for 4"], "steps": ["Cook rice. Cut chicken into strips; season with salt, garlic, paprika or curry powder.", "Pan-fry chicken in oil on high 6–8 min until cooked through (no pink inside).", "Cook frozen veg in the same pan 4 min.", "Split into 4 containers. Fridge up to 3 days; reheat until steaming hot."], "kcal": 540, "p": 44, "f": 9, "c": 66}, {"slot": "lunch", "name": "Tuna chickpea wrap", "serves": 1, "mins": 8, "ing": ["1 wholemeal wrap", "1 tin tuna in springwater, drained", "⅓ tin chickpeas, drained", "½ capsicum, sliced", "2 tbsp Greek yoghurt", "handful spinach"], "steps": ["Roughly mash chickpeas with tuna, yoghurt, lemon juice, salt and pepper.", "Lay spinach and capsicum on the wrap, add the filling, roll tight.", "Wrap in foil to carry. Eat the same day."], "kcal": 430, "p": 39, "f": 7, "c": 46}, {"slot": "dinner", "name": "Chicken and red lentil dal with rice", "serves": 4, "mins": 35, "ing": ["400 g chicken thigh or breast for 4, diced", "200 g red lentils for 4, rinsed", "1 large onion for 4", "1 tin chopped tomatoes (400 g) for 4", "200 g spinach for 4", "4 tsp oil for 4", "600 g cooked rice for 4"], "steps": ["Fry onion in oil 5 min. Add 2 tsp each garlic and ginger, 1 tsp each cumin, turmeric, garam masala; stir 1 min.", "Add chicken, brown 4 min.", "Add lentils, tomatoes and 750 ml water. Simmer 20 min, stirring, until lentils are soft and chicken cooked.", "Stir in spinach and salt. Serve with rice. Freezes well."], "kcal": 580, "p": 42, "f": 8, "c": 76}, {"slot": "dinner", "name": "Beef and vegetable stir-fry", "serves": 1, "mins": 20, "ing": ["150 g lean beef strips", "150 g stir-fry vegetables", "½ capsicum", "1 tbsp reduced-salt soy sauce", "1 tsp oil", "150 g cooked rice"], "steps": ["Heat oil in a wok on high until smoking.", "Stir-fry beef 2–3 min, remove.", "Stir-fry vegetables and capsicum 3 min with garlic and ginger.", "Return beef, add soy sauce and a splash of water, toss 1 min. Serve on rice."], "kcal": 530, "p": 43, "f": 12, "c": 56}, {"slot": "dinner", "name": "Tomato fish curry", "serves": 2, "mins": 25, "ing": ["300 g white fish fillets for 2", "½ tin chopped tomatoes", "1 onion for 2", "150 g spinach for 2", "2 tsp oil for 2", "300 g cooked rice for 2"], "steps": ["Fry onion in oil 5 min; add garlic, ginger, 1 tsp each turmeric, cumin, chilli.", "Add tomatoes and 100 ml water, simmer 8 min.", "Lay fish pieces in the sauce, cover, cook 6–8 min until it flakes.", "Stir spinach in gently. Serve with rice."], "kcal": 430, "p": 36, "f": 8, "c": 51}, {"slot": "dinner", "name": "Tofu bhurji wrap (vegetarian)", "serves": 1, "mins": 15, "ing": ["200 g firm tofu, crumbled", "½ small onion", "1 small tomato", "½ capsicum", "1 tsp oil", "1 wholemeal wrap"], "steps": ["Fry onion and capsicum in oil 3 min; add tomato, cumin, turmeric, chilli.", "Crumble in tofu, cook 5 min until hot and lightly dry.", "Season with salt and lemon; roll in the wrap."], "kcal": 520, "p": 34, "f": 23, "c": 42}, {"slot": "snack", "name": "Yoghurt berry bowl", "serves": 1, "mins": 2, "ing": ["200 g plain Greek yoghurt", "1 cup berries"], "steps": ["Spoon yoghurt into a bowl or container, top with berries."], "kcal": 190, "p": 19, "f": 2, "c": 20}, {"slot": "snack", "name": "Shift snack box", "serves": 1, "mins": 10, "ing": ["2 hard-boiled eggs", "1 banana", "300 ml skim milk (carton or bottle)"], "steps": ["Boil eggs 10 min, cool in cold water, peel. Batch-cook 6 at once; they keep 5 days in the fridge.", "Pack with banana and a cold milk bottle."], "kcal": 350, "p": 24, "f": 10, "c": 43}, {"slot": "breakfast", "name": "Trainer's breakfast: eggs and avocado toast", "serves": 1, "mins": 10, "ing": ["2 whole eggs + 3 egg whites", "2 slices multigrain bread", "70–75 g avocado, mashed"], "steps": ["Scramble or poach the eggs and whites with salt and pepper.", "Toast the bread, spread the avocado, eggs on top."], "kcal": 510, "p": 33, "f": 23, "c": 41}, {"slot": "breakfast", "name": "Trainer's breakfast, fat-loss version", "serves": 1, "mins": 10, "ing": ["2 whole eggs + 3 egg whites", "2 slices multigrain bread", "50 g avocado"], "steps": ["As the trainer's breakfast, with less avocado."], "kcal": 480, "p": 32, "f": 20, "c": 39}, {"slot": "lunch", "name": "Trainer's lunch: chicken, rice and dal", "serves": 1, "mins": 30, "ing": ["190 g cooked rice", "220 g chicken (weighed raw)", "150 g cooked dal", "200 g stir-fried mixed vegetables", "1 tsp oil"], "steps": ["Cook rice and dal (or batch-cook for the week).", "Stir-fry chicken and vegetables in 1 tsp oil.", "Can swap with dinner."], "kcal": 810, "p": 75, "f": 10, "c": 97}, {"slot": "lunch", "name": "Trainer's lunch, fat-loss version", "serves": 1, "mins": 30, "ing": ["150 g cooked rice", "220 g chicken (weighed raw)", "150 g cooked dal", "200 g stir-fried mixed vegetables", "1 tsp oil, measured"], "steps": ["As the trainer's lunch, with less rice. Measure the oil: each extra tablespoon adds about 120 kcal."], "kcal": 760, "p": 74, "f": 10, "c": 86}, {"slot": "snack", "name": "Trainer's snack: yoghurt and fruit", "serves": 1, "mins": 2, "ing": ["220 g Greek yoghurt (low fat)", "70 g mixed frozen fruit"], "steps": ["Top the yoghurt with the fruit."], "kcal": 190, "p": 20, "f": 2, "c": 18}, {"slot": "dinner", "name": "Trainer's dinner: protein oat bowl or smoothie", "serves": 1, "mins": 5, "ing": ["70 g oats", "50 g protein powder (2 scoops)", "5 g chia seeds", "70 g blueberries", "1 banana", "7 g almonds", "120 ml almond milk"], "steps": ["Blend everything into a smoothie, or mix it in a bowl.", "Can swap with lunch."], "kcal": 690, "p": 53, "f": 15, "c": 87}, {"slot": "dinner", "name": "Trainer's dinner, fat-loss version", "serves": 1, "mins": 5, "ing": ["70 g oats", "25 g protein powder (1 scoop)", "5 g chia seeds", "70 g blueberries", "1 banana", "7 g almonds", "120 ml almond milk"], "steps": ["As the trainer's dinner, with one scoop of protein powder."], "kcal": 590, "p": 33, "f": 13, "c": 85}]</script>
 <script src="three.min.js"></script>
+<script src="body3d.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -435,7 +437,7 @@ const MOVES={
 
 /* ---------- 3D ---------- */
 const cv=$('#cv'),stage=$('#stage');
-let R,scene,cam,root,pick=[],piv={},sel=null,camDist=4.4,dirty=true,meshBy={},pins=[],pend=null,focusY=.92;
+let BODY=null,R,scene,cam,root,pick=[],piv={},sel=null,camDist=4.4,dirty=true,meshBy={},pins=[],pend=null,focusY=.92;
 const BASE=0xcfd3d8;
 function heat(n,red){return red||n>=7?0xd64045:n>=4?0xec8a3b:n>=1?0xe9b949:BASE}
 function init3d(){
@@ -444,6 +446,14 @@ function init3d(){
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,1,.1,30);
   scene.add(new THREE.HemisphereLight(0xffffff,0x6b717a,.55));const d=new THREE.DirectionalLight(0xffffff,.7);d.intensity=.5;d.position.set(2,3,4);scene.add(d);const d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-2,2,-4);scene.add(d2);
   root=new THREE.Group();scene.add(root);
+  new ResizeObserver(size).observe(stage);size();loop();
+  $('#loading').textContent='Loading realistic body…';
+  if(window.Body3D)Body3D.load('',state.skin||'medium').then(b=>{BODY=b;root.add(b.group);piv=b.piv;b.onchange=()=>{dirty=true};
+    for(const r of b.regions){const sd=/[LR]$/.test(r)&&LABELS[r.slice(0,-1)]&&!LABELS[r];const k=sd?r.slice(0,-1):r,s=sd?r.slice(-1):'';meshBy[k+s]={userData:{key:k,side:s},region:true}}
+    const l=$('#loading');if(l)l.remove();paint();}).catch(err=>{console.warn('Realistic body failed, using simple model',err);mannequin()});
+  else mannequin();
+}
+function mannequin(){
   const G=()=>new THREE.Group();
   const part=(par,key,side,geo,pos,scale)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:BASE,roughness:.75,metalness:0}));m.position.set(...pos);if(scale)m.scale.set(...scale);m.userData={key,side};par.add(m);pick.push(m);meshBy[key+side]=m;return m};
   const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,24),sph=r=>new THREE.SphereGeometry(r,24,18),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
@@ -459,30 +469,37 @@ function init3d(){
     const kn=G();kn.position.y=-.43;hp.add(kn);piv['kn'+s]=kn;part(kn,'knee',s,sph(.058),[0,0,0]);part(kn,'lowerleg',s,cyl(.054,.038,.37),[0,-.2,0]);
     const an=G();an.position.y=-.4;kn.add(an);piv['an'+s]=an;part(an,'ankle',s,sph(.04),[0,0,0]);part(an,'foot',s,box(.075,.045,.2),[0,-.04,.055]);
   }
-  $('#loading').remove();
-  new ResizeObserver(size).observe(stage);size();paint();loop();
+  const l=$('#loading');if(l)l.remove();paint();
 }
 function size(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();place();}
 function place(){const t=Math.min(1,Math.max(0,(camDist-1.2)/(4.4-1.2)));const ty=focusY+(.92-focusY)*t;cam.position.set(0,ty+.13*t,camDist);cam.lookAt(0,ty,0);dirty=true}
 function focusSel(){if(pend){const v=new THREE.Vector3();pend.getWorldPosition(v);focusY=v.y}}
-function loop(){if(dirty&&R){R.render(scene,cam);dirty=false}requestAnimationFrame(loop)}
+function loop(){if(dirty&&R){if(BODY&&BODY.skin()){for(const p of pins)if(p.userData.loc)p.position.copy(BODY.posOf(p.userData.loc));if(pend&&sel&&sel.loc)pend.position.copy(BODY.posOf(sel.loc))}R.render(scene,cam);dirty=false}requestAnimationFrame(loop)}
 let rotTarget=null;
 function turnTo(deg){rotTarget=deg*Math.PI/180;const step=()=>{const d=rotTarget-root.rotation.y;if(Math.abs(d)<.01||matchMedia('(prefers-reduced-motion:reduce)').matches){root.rotation.y=rotTarget;dirty=true;return}root.rotation.y+=d*.2;dirty=true;requestAnimationFrame(step)};step()}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>turnTo(+b.dataset.view));
 $('#zin').onclick=()=>{camDist=Math.max(1.2,camDist-.5);focusSel();place()};$('#zout').onclick=()=>{camDist=Math.min(6,camDist+.5);place()};
+$('#tone').value=state.skin||'medium';$('#tone').onchange=e=>{state.skin=e.target.value;save();if(BODY)BODY.setTone(state.skin)};
 $('#resetPose').onclick=()=>{for(const k in piv)piv[k].rotation.set(0,0,0);dirty=true;if(sel)showMovers()};
 let down=null;
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,moved:0};});
 cv.addEventListener('pointermove',e=>{if(!down||!root)return;const dx=e.clientX-down.x;down.moved+=Math.abs(dx);down.x=e.clientX;root.rotation.y+=dx*.012;dirty=true});
 cv.addEventListener('pointerup',e=>{if(down&&down.moved<6)pickAt(e);down=null});
 cv.addEventListener('pointerleave',()=>down=null);cv.addEventListener('pointercancel',()=>down=null);
-function pickAt(e){if(!R)return;const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);const hit=rc.intersectObjects(pick,false)[0];if(!hit)return;const loc=hit.object.worldToLocal(hit.point.clone());const face=loc.z>=0?'front':'back';const pp=hit.object.parent.worldToLocal(hit.point.clone());const pt=[pp.x,pp.y,pp.z].map(n=>+n.toFixed(3));
+function pickAt(e){if(!R)return;const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);
+  if(BODY){root.updateMatrixWorld(true);const h=BODY.hit(rc);if(!h)return;const m=meshBy[h.key+h.side];if(!m)return;
+    if(sel&&sel.mesh===m&&sel.face===h.face){sel.pt=h.pt;sel.sv=h.sv;sel.loc=h.sv;setPend();$('#pinMsg').textContent='Pin moved. Tap again to adjust it.';return}
+    select(m,h.face,h.pt,h.sv);return}
+  const hit=rc.intersectObjects(pick,false)[0];if(!hit)return;const loc=hit.object.worldToLocal(hit.point.clone());const face=loc.z>=0?'front':'back';const pp=hit.object.parent.worldToLocal(hit.point.clone());const pt=[pp.x,pp.y,pp.z].map(n=>+n.toFixed(3));
   if(sel&&sel.mesh===hit.object&&sel.face===face){sel.pt=pt;setPend();$('#pinMsg').textContent='Pin moved. Tap again to adjust it.';return}
   select(hit.object,face,pt)}
 function pinMesh(r,col,op,dia){return new THREE.Mesh(dia?new THREE.OctahedronGeometry(r*1.5):new THREE.SphereGeometry(r,16,12),new THREE.MeshStandardMaterial({color:col,roughness:.4,transparent:op<1,opacity:op,emissive:col,emissiveIntensity:.25}))}
-function setPend(){if(pend){pend.parent&&pend.parent.remove(pend);pend=null}if(!sel||!sel.pt||!sel.mesh||!sel.mesh.parent||!window.THREE)return;pend=pinMesh(.02,0x2563eb,1);pend.position.set(...sel.pt);sel.mesh.parent.add(pend);const ring=pinMesh(.032,0x2563eb,.3);pend.add(ring);if(camDist<4.4){focusSel();place()}dirty=true}
+function setPend(){if(pend){pend.parent&&pend.parent.remove(pend);pend=null}if(!sel||!sel.pt||!sel.mesh||!window.THREE)return;
+  if(BODY){if(!sel.loc)sel.loc=BODY.locOf(sel);if(!sel.loc)return;pend=pinMesh(.02,0x2563eb,1);pend.position.copy(BODY.posOf(sel.loc));BODY.group.add(pend)}
+  else{if(!sel.mesh.parent)return;pend=pinMesh(.02,0x2563eb,1);pend.position.set(...sel.pt);sel.mesh.parent.add(pend)}const ring=pinMesh(.032,0x2563eb,.3);pend.add(ring);if(camDist<4.4){focusSel();place()}dirty=true}
 function drawPins(){if(!R)return;for(const p of pins)p.parent&&p.parent.remove(p);pins=[];const latest=new Set(latestAll().map(e=>e.id));
-  for(const e of state.entries){if(!e.pt)continue;const m=meshBy[e.key+e.side];if(!m)continue;const lt=latest.has(e.id);const col=e.sound&&e.intensity===0&&!isRed(e)?0x7c3aed:heat(e.intensity,isRed(e));const p=pinMesh(lt?.016:.011,col,lt?1:.45,!!e.sound);p.position.set(...e.pt);m.parent.add(p);pins.push(p)}dirty=true}
+  for(const e of state.entries){if(!e.pt)continue;const m=meshBy[e.key+e.side];if(!m)continue;const lt=latest.has(e.id);const col=e.sound&&e.intensity===0&&!isRed(e)?0x7c3aed:heat(e.intensity,isRed(e));const p=pinMesh(lt?.016:.011,col,lt?1:.45,!!e.sound);
+    if(BODY){const loc=BODY.locOf(e);if(!loc)continue;p.userData.loc=loc;p.position.copy(BODY.posOf(loc));BODY.group.add(p)}else{if(!m.parent)continue;p.position.set(...e.pt);m.parent.add(p)}pins.push(p)}dirty=true}
 
 /* ---------- selection & form ---------- */
 const TYPES=['Dull ache','Sharp','Burning','Tingling / numb','Stiff','Throbbing'],WHEN=['At rest','Moving','Morning','Night','After activity','Sitting long'],FLAGS=['Numbness or weakness','Wakes me at night','Swelling, heat or redness','Started with a fall or injury','Locks, catches or gives way'];
@@ -492,10 +509,10 @@ chips('#types',TYPES,'t');chips('#when',WHEN,'w');chips('#flags',FLAGS,'f');
 $('#sound').innerHTML=SOUNDS.map((t,i)=>`<label><input type="radio" name="snd" value="${i?esc(t):''}"${i?'':' checked'}>${esc(t)}</label>`).join('');
 $('#iv').oninput=()=>$('#ivOut').textContent=$('#iv').value;
 let painAngle=null,popAngle=null,editing=null;
-function select(mesh,face,pt){
+function select(mesh,face,pt,sv){
   if(sel&&sel.mesh&&sel.mesh.material)sel.mesh.material.emissive.setHex(0);
-  sel={mesh,key:mesh.userData.key,side:mesh.userData.side,face,pt};painAngle=null;popAngle=null;setPend();
-  if(mesh.material)mesh.material.emissive.setHex(0x2a3a55);dirty=true;
+  sel={mesh,key:mesh.userData.key,side:mesh.userData.side,face,pt,sv:sv||null,loc:sv||null};painAngle=null;popAngle=null;setPend();
+  if(mesh.material)mesh.material.emissive.setHex(0x2a3a55);if(BODY)BODY.highlight(sel.key+sel.side);dirty=true;
   const lb=label(sel.key,sel.side,face),last=latestFor(sel.key,sel.side,face);
   $('#selHead').innerHTML=`<h2>${esc(lb)}</h2><p class="small mute">${last?`Last logged ${esc(new Date(last.ts).toLocaleDateString())}: ${last.intensity}/10`:'Nothing logged here yet.'}</p><p class="small" id="pinMsg">Blue pin marks the exact spot. Tap again to move it; zoom in with + for precision.</p>`;
   $('#form').hidden=false;$('#saved').textContent='';if(last){$('#iv').value=last.intensity;$('#ivOut').textContent=last.intensity;$('#dur').value=last.dur}
@@ -516,16 +533,16 @@ function showMovers(){
 }
 const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
 $('#form').addEventListener('submit',e=>{e.preventDefault();if(!sel)return;
-  const en={id:Date.now().toString(36),ts:Date.now(),key:sel.key,side:sel.side,face:sel.face,label:label(sel.key,sel.side,sel.face),intensity:+$('#iv').value,types:vals('t'),when:vals('w'),dur:$('#dur').value,flags:vals('f'),angle:painAngle,pt:sel.pt||null,sound:(document.querySelector('input[name=snd]:checked')||{}).value||'',soundPain:$('#soundPain').checked,popAngle:popAngle,note:$('#note').value.trim().slice(0,400)};
+  const en={id:Date.now().toString(36),ts:Date.now(),key:sel.key,side:sel.side,face:sel.face,label:label(sel.key,sel.side,sel.face),intensity:+$('#iv').value,types:vals('t'),when:vals('w'),dur:$('#dur').value,flags:vals('f'),angle:painAngle,pt:sel.pt||null,...(sel.pt&&sel.sv?{sv:sel.sv,b:2}:{}),sound:(document.querySelector('input[name=snd]:checked')||{}).value||'',soundPain:$('#soundPain').checked,popAngle:popAngle,note:$('#note').value.trim().slice(0,400)};
   let msg='Saved. Tap again to pin another spot.';
   const old=editing&&state.entries.find(x=>x.id===editing);
   if(old){en.id=old.id;en.ts=old.ts;en.edited=Date.now();state.entries[state.entries.indexOf(old)]=en;msg='Entry updated.'}else state.entries.push(en);
   endEdit();$('#note').value='';document.querySelectorAll('#form input[type=checkbox]').forEach(c=>c.checked=false);document.querySelector('input[name=snd]').checked=true;popAngle=null;painAngle=null;
-  sel.pt=null;setPend();save();$('#saved').textContent=msg;render();});
+  sel.pt=null;sel.sv=null;sel.loc=null;setPend();save();$('#saved').textContent=msg;render();});
 function endEdit(){editing=null;$('#submitBtn').textContent='Save to log';$('#cancelEd').hidden=true}
-$('#cancelEd').onclick=()=>{endEdit();$('#saved').textContent='Edit cancelled.';if(sel){sel.pt=null;setPend()}};
+$('#cancelEd').onclick=()=>{endEdit();$('#saved').textContent='Edit cancelled.';if(sel){sel.pt=null;sel.sv=null;sel.loc=null;setPend()}};
 function startEdit(id){const e=state.entries.find(x=>x.id===id);if(!e)return;const m=meshBy[e.key+e.side];
-  if(m)select(m,e.face,e.pt||null);else{sel={key:e.key,side:e.side,face:e.face,pt:e.pt,mesh:null};$('#form').hidden=false}
+  if(m){select(m,e.face,e.pt||null,e.b===2?e.sv:null);if(BODY&&e.pt&&e.b!==2){sel.loc=BODY.locOf(e);setPend()}}else{sel={key:e.key,side:e.side,face:e.face,pt:e.pt,mesh:null};$('#form').hidden=false}
   editing=id;$('#submitBtn').textContent='Update entry';$('#cancelEd').hidden=false;
   $('#selHead h2').textContent='Editing: '+e.label;
   $('#iv').value=e.intensity;$('#ivOut').textContent=e.intensity;$('#dur').value=e.dur;$('#note').value=e.note||'';
@@ -542,7 +559,9 @@ function latestAll(){const m=new Map();for(const e of state.entries){const id=e.
 const isRed=e=>e.flags.length>0||e.types.includes('Tingling / numb')||e.intensity>=8;
 function statusOf(e){if(isRed(e))return 3;if(e.intensity>=4||e.dur==='lt2w'&&e.intensity>0)return 2;if(e.intensity>=1||e.soundPain)return 1;return 0}
 function areaStatus(){const a={};for(const e of latestAll()){const k=AREA(e.key,e.face);const s=statusOf(e);if(!a[k]||a[k].s<s)a[k]={s,e};}return a}
-function paint(){if(!R)return;for(const m of pick){let n=0,red=false;for(const f of['front','back']){const e=latestFor(m.userData.key,m.userData.side,f);if(e){n=Math.max(n,e.intensity);red=red||isRed(e)}}m.material.color.setHex(heat(n,red))}drawPins();dirty=true}
+function paint(){if(!R)return;
+  if(BODY){BODY.paint((k,s)=>{let n=0,red=false,any=false;for(const f of['front','back']){const e=latestFor(k,s,f);if(e){any=true;n=Math.max(n,e.intensity);red=red||isRed(e)}}const h=heat(n,red);return any&&h!==BASE?h:null});drawPins();dirty=true;return}
+  for(const m of pick){let n=0,red=false;for(const f of['front','back']){const e=latestFor(m.userData.key,m.userData.side,f);if(e){n=Math.max(n,e.intensity);red=red||isRed(e)}}m.material.color.setHex(heat(n,red))}drawPins();dirty=true}
 
 const LIB={
 neck:{1:[['Chin nods, lying down','10 × 5 s hold','Small nod, front of neck stays soft'],['Neck isometric press','4 directions × 5 × 10 s, 30% effort','Hand on head, head does not move']],2:[['Chin-tucked head lift, lying','3 × 8, 3 s hold','Stop if pain goes above 3'],['Band row','3 × 12 slow','Shoulder blades back, neck long']]},
